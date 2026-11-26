@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.9.2 – 2026-11-26
+
+- **What the radio broadcasts.** Most stations send the song now on air in their stream (ICY `StreamTitle`, e.g.
+  "Def Leppard - Pour Some Sugar On Me", or "News"). Where the speaker itself gives no title (WiiM, Cast, often Sonos
+  too), Cantabile now reads it on the server alongside the level signal – a short request every 20 seconds, without
+  ffmpeg – and shows it on the web radio display (artist / title) and under the tuning scale; it also feeds the
+  lyrics. Old Hungarian stations' code page (cp1250) is decoded. A station that sends no title is not asked again.
+
 ## 2.9.1 – 2026-11-26
 
 - Web radio display, after a first look: the **station logo** comes from the player, the station's own `logo`

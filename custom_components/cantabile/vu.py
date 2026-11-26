@@ -103,6 +103,38 @@ def szint(adat: bytes) -> tuple[float, float, float, float]:
     return ki[0], ki[1], cs[0], cs[1]
 
 
+ICY_IDO = 20.0                        # mp – ennyi időnként kérdezi meg a rádió-streamtől, mi szól (StreamTitle)
+ICY_MAX = 64 * 1024                   # ennél nagyobb icy-metaint-nél nem olvas (egy blokk ennyi hangot jelent)
+
+
+def icy_szoveg(nyers: bytes) -> str:
+    """A StreamTitle a metaadat-blokkból; UTF-8, különben a régi magyar adók kódlapja (cp1250)."""
+    for kod in ("utf-8", "cp1250", "latin-1"):
+        try:
+            t = nyers.decode(kod)
+            break
+        except UnicodeDecodeError:
+            continue
+    m = re.search(r"StreamTitle='(.*?)';", t, re.S)
+    return (m.group(1) if m else "").strip()
+
+
+async def icy_cim(hass: HomeAssistant, url: str) -> str | None:
+    """Egy rádió-stream épp sugárzott címe (ICY „StreamTitle”); None, ha az adó nem küld ilyet."""
+    from homeassistant.helpers.aiohttp_client import async_get_clientsession
+    import aiohttp
+
+    sess = async_get_clientsession(hass)
+    async with sess.get(url, headers={"Icy-MetaData": "1", "User-Agent": "Cantabile"},
+                        timeout=aiohttp.ClientTimeout(total=12)) as v:
+        mi = int(v.headers.get("icy-metaint") or 0)
+        if not 0 < mi <= ICY_MAX:
+            return None
+        await v.content.readexactly(mi)
+        n = (await v.content.readexactly(1))[0] * 16
+        return icy_szoveg(await v.content.readexactly(n)) if n else ""
+
+
 class Figyelo:
     """Egy lejátszó jelének elemzése; a feliratkozók osztoznak rajta."""
 
@@ -117,6 +149,8 @@ class Figyelo:
         self._leiratkozas: Callable[[], None] | None = None
         self._allapot = "nincs"
         self._formatum: dict[str, Any] | None = None
+        self._icy: str | None = None          # a rádió épp sugárzott címe (StreamTitle)
+        self._icy_feladat: asyncio.Task | None = None
 
     @callback
     def feliratkozik(self, hallgato: Callable[[dict[str, Any]], None]) -> Callable[[], None]:
@@ -127,7 +161,7 @@ class Figyelo:
             le2 = async_dispatcher_connect(self.hass, SIGNAL_UPNP, callback(lambda e: self._ujraertekel() if e == self.entity_id else None))
             self._leiratkozas = lambda: (le1(), le2())
             self._ujraertekel()
-        hallgato({"allapot": self._allapot, "formatum": self._formatum})
+        hallgato({"allapot": self._allapot, "formatum": self._formatum, "icy": self._icy})
 
         @callback
         def leiratkozik() -> None:
@@ -187,6 +221,12 @@ class Figyelo:
         if self._feladat and not self._feladat.done():
             self._feladat.cancel()
         self._feladat = None
+        if self._icy_feladat and not self._icy_feladat.done():
+            self._icy_feladat.cancel()
+        self._icy_feladat = None
+        if self._icy is not None:
+            self._icy = None
+            self._kuld({"icy": None})
 
     @callback
     def _jelez(self, allapot: str) -> None:
@@ -230,6 +270,8 @@ class Figyelo:
         from .tv import ffmpeg_van
 
         fajta, cim = kulcs
+        if fajta != "fajl" and (self._icy_feladat is None or self._icy_feladat.done()):
+            self._icy_feladat = self.hass.async_create_background_task(self._icy_figyel(kulcs), f"cantabile icy {self.entity_id}")
         if not await ffmpeg_van(self.hass):
             if self._kulcs == kulcs:
                 self._jelez("nincs")
@@ -272,6 +314,26 @@ class Figyelo:
                         _LOGGER.debug("ffmpeg (%s): %s", self.entity_id, hiba[-300:])
         if self._kulcs == kulcs:
             self._jelez("nincs")
+
+
+    async def _icy_figyel(self, kulcs: tuple[str, str]) -> None:
+        """A rádió épp szóló dala a stream metaadataiból (ffmpeg nélkül is), változáskor elküldve."""
+        hibak = 0
+        while self._kulcs == kulcs and hibak < 3:
+            try:
+                t = await icy_cim(self.hass, kulcs[1])
+                hibak = 0
+                if t is None:
+                    return                        # az adó nem küld címet: nem kérdezi tovább
+                if t != self._icy and self._kulcs == kulcs:
+                    self._icy = t
+                    self._kuld({"icy": t})
+            except asyncio.CancelledError:
+                raise
+            except Exception as err:  # noqa: BLE001 – a cím csak kényelem; a hang és a VU független tőle
+                hibak += 1
+                _LOGGER.debug("ICY-cím (%s): %s", self.entity_id, err)
+            await asyncio.sleep(ICY_IDO)
 
 
 @callback

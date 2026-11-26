@@ -3921,6 +3921,8 @@ class CantabileCard extends HTMLElement {
     sr.getElementById("wch").textContent = ra.szol ? (kulso ? "NET" : `CH:${String(i + 1).padStart(2, "0")}`) : "";
     let ea = a.media_artist && a.media_artist !== nev && !URLSZERU(a.media_artist) ? a.media_artist : "";
     let dc = a.media_title && a.media_title !== nev && !URLSZERU(a.media_title) ? a.media_title : "";
+    // a lejátszó nem adja (vagy csak az adó nevét): a rádió által sugárzott cím (ICY StreamTitle, a szerver olvassa)
+    if (!ea && !dc && ra.szol && this._icy && this._icy !== nev) dc = this._icy;
     if (!ea && / [-–] /.test(dc)) [ea, dc] = dc.split(/ [-–] /, 2);
     sr.getElementById("weloado").textContent = ra.szol ? (ea || (ado?.virt ? "WEB RADIO" : ado ? `${MHZ(ado.frekvencia)} MHz` : "")) : "";
     sr.getElementById("wcim").textContent = ra.szol ? dc : "";
@@ -8124,7 +8126,7 @@ class CantabileCard extends HTMLElement {
     sr.querySelectorAll(".tolok").forEach((x) => x.classList.toggle("bton", bton));
     sr.querySelectorAll(".hszfej").forEach((x) => { x.textContent = elerheto ? KN(hsz) : `${KN(hsz)} · UNAVAILABLE`; });
     const adoNev = kulso ? kulso.nev : c.adok[i]?.nev;
-    const dal = [a.media_artist, a.media_title].filter((x) => x && x !== adoNev && !URLSZERU(x)).join(" – ");
+    const dal = [a.media_artist, a.media_title].filter((x) => x && x !== adoNev && !URLSZERU(x)).join(" – ") || (radioSzol && this._icy) || "";
     const bem = !radioSzol && this._bemenetrol(hsz?.entity) ? BEMENET_NEV(a.source) : "";
     sr.getElementById("ado").innerHTML = radioSzol && kulso ? `<b>${ESC(kulso.nev)}</b> · NET${kulso.orszag ? ` · ${ESC(kulso.orszag)}` : ""}`
       : radioSzol ? `<b>${ESC(c.adok[i].nev)}</b> · ${c.adok[i].virt ? "WEB" : `${MHZ(c.adok[i].frekvencia)} MHz`}`
@@ -8134,6 +8136,7 @@ class CantabileCard extends HTMLElement {
     {
       // dalszöveghez előadó + cím kell: külön mezőben, vagy „Előadó - Cím” alakban a címben
       let ea = a.media_artist && a.media_artist !== adoNev && !URLSZERU(a.media_artist) ? a.media_artist : "", dc = a.media_title && a.media_title !== adoNev && !URLSZERU(a.media_title) ? a.media_title : "";
+      if (!ea && !dc && radioSzol && this._icy && this._icy !== adoNev) dc = this._icy;   // a sugárzott cím: dalszöveghez is
       if (!ea && / [-–] /.test(dc)) [ea, dc] = dc.split(/ [-–] /, 2);
       this._radioDal = radioSzol && ea && dc ? { artist: ea.trim(), title: dc.trim() } : null;
       sr.getElementById("cim").classList.toggle("dalos", !!this._radioDal);
@@ -8343,7 +8346,7 @@ class CantabileCard extends HTMLElement {
     if (kell && this._jelEnt === ent) return;
     if (this._jelLeir) {
       this._jelLeir.then((f) => f && f()).catch(() => {});
-      this._jelLeir = null; this._jelEnt = null; this._jelAllapot = null; this._jelSor = []; this._formatum = null;
+      this._jelLeir = null; this._jelEnt = null; this._jelAllapot = null; this._jelSor = []; this._formatum = null; this._icy = null;
     }
     if (!kell) return;
     this._jelEnt = ent;
@@ -8368,6 +8371,7 @@ class CantabileCard extends HTMLElement {
       if (f && this._magnoAllapot?.szol) f.textContent = this._vuFelirat();
     }
     if ("formatum" in m) { this._formatum = m.formatum || null; this._frissit(); }
+    if ("icy" in m) { this._icy = m.icy || null; this._frissit(); }   // a rádió által sugárzott cím (StreamTitle)
     if (m.l == null) return;
     if (this._mod !== "magno") { this._webJel = { l: m.l, r: m.r, pl: m.pl, pr: m.pr, t: performance.now() }; this._szint = Math.max(m.l, m.r); if (performance.now() - (this._jelRajzIdo || 0) > 700) { this._jelRajzIdo = performance.now(); this._jelRajz(); } return; }
     const kesl = Number(this._config.magno?.vu_kesleltetes_mp) || 0;
