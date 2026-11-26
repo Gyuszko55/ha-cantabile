@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.9.0 – 2026-11-26
+
+- **Web radio display.** The radio's window can show a colour web-radio screen instead of the Marantz tuning scale:
+  ⚙ → *General* → *Radio display* → *Web radio display* (YAML: `radio_display: web`). It shows the station in a red
+  bar with its preset number (`CH:03`, `NET` for a Radio Browser station), the station logo or the programme's cover
+  (from the player; else the station's initials), artist and title, a large clock with seconds, the date, the name
+  day (`sensor.nevnap` if there is one, or `nameday:`), the weather (⚙ → *Weather on the display*, YAML `weather:` –
+  temperature, icon, pressure, humidity, wind), a segmented L/R level meter with peak hold from the real signal
+  (simulated where the stream cannot be analysed), the codec badge (MP3 · kbps · kHz), the volume, the speaker and
+  the signal bars. The tuning wheel stays beside it; on a phone it fits the narrow layout. Off, it shows STANDBY with
+  the clock. The tuning scale stays the default.
+
 ## 2.8.1 – 2026-11-24
 
 - Documentation only (HACS review note): the module docstring and comments of `streaming.py` now describe the 2.8.0
