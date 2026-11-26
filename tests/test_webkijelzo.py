@@ -24,3 +24,13 @@ def test_a_kijelzo_reszei():
 def test_angol_feliratok():
     for k in ("Rádió kijelző", "Webrádió-kijelző (óra, borító, jelszint)", "Időjárás a kijelzőn", "Névnap"):
         assert f'"{k}":' in KARTYA, k
+
+
+def test_logo_info_jelveny_kozepes_vu():
+    assert "_webLogoKer(ado)" in KARTYA and "/json/stations/byurl?url=" in KARTYA
+    assert "x.countrycode === orsz && sima2(x.name) === sima2(ado.nev)" in KARTYA, "más város azonos nevű adója nem"
+    assert 'be("adok", i, "logo", a.logo' in KARTYA and "o.logo = String(a.logo).trim()" in KARTYA
+    assert "...(t.favicon ? { logo: t.favicon } : {})" in KARTYA, "a keresésből felvett adó logóval jön"
+    assert 'id="wtip"' in KARTYA and 'id="winfo"' in KARTYA
+    assert ".wsav.wbal { transform: scaleX(-1); }" in KARTYA, "a bal csatorna középről balra"
+    assert "DBPOZ(db)" in KARTYA

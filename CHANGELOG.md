@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.9.1 – 2026-11-26
+
+- Web radio display, after a first look: the **station logo** comes from the player, the station's own `logo`
+  (new field under each station in ⚙, filled in when a station is added from the Radio Browser search), or the Radio
+  Browser catalogue – matched by the stream address, else by the exact name in your country, so another city's
+  station of the same name never lends its logo; remembered in the browser for 30 days. Logos show whole on white,
+  covers fill the frame.
+- The **stream type** as a badge, as on web radios: `192 | MP3`.
+- An **info line** (scrolls when long): country, genre, codec – kbps – kHz – bit, album.
+- The **level meter swings from the middle**: left channel to the left, right to the right, on the tape deck's VU
+  scale from the real signal (0 VU = −12 dBFS), the peak marker on −24…0 dBFS.
+
 ## 2.9.0 – 2026-11-26
 
 - **Web radio display.** The radio's window can show a colour web-radio screen instead of the Marantz tuning scale:

@@ -45,6 +45,7 @@ const EN = {
   "Időjárás a kijelzőn": "Weather on the display",
   "(nincs)": "(none)",
   "Névnap": "Name day",
+  "Logó képcíme (üresen: a lejátszótól vagy a Radio Browserből)": "Logo image URL (empty: from the player or Radio Browser)",
   "A(z) {h} Music Assistant-lejátszója most nem érhető el (pl. a TV még csatlakozik) – próbáld újra pár másodperc múlva.": "{h}'s Music Assistant player isn't available right now (e.g. the TV is still connecting) – try again in a few seconds.",
   "Rossz dalszöveg: törlöm, és másikat keresek (ezt többé nem hozza)": "Wrong lyrics: delete them and look for others (these won't come back)",
   "A rossz szöveget törlöm, másikat keresek…": "Deleting the wrong lyrics, looking for others…",
@@ -1427,6 +1428,7 @@ class CantabileCard extends HTMLElement {
         .wlogo { height: 100%; max-height: 74px; aspect-ratio: 1; border-radius: 4px; overflow: hidden; background: linear-gradient(135deg, #f0a51d, #c96a07);
           display: flex; align-items: center; justify-content: center; font: 800 calc(18px * var(--bk, 1))/1 "Cantabile Sans", Arial, sans-serif; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
         .wlogo img { width: 100%; height: 100%; object-fit: cover; }
+        .wlogo.lg { background: #fff; } .wlogo.lg img { object-fit: contain; padding: 6%; box-sizing: border-box; }
         .wlogo.ures { background: #10161d; box-shadow: inset 0 0 0 1px #24303c; color: #3b4a58; }
         .wdal { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
         .weloado, .wcim { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1442,9 +1444,18 @@ class CantabileCard extends HTMLElement {
         .wjo { display: flex; align-items: center; gap: 4px; font: 600 calc(10px * var(--bk, 1))/1.2 "Cantabile Sans", Arial, sans-serif; color: #f3e14b; white-space: nowrap; }
         .wjo ha-icon { --mdc-icon-size: calc(18px * var(--bk, 1)); color: #dfe7ef; }
         .wjo span { color: #9fb0bf; font-weight: 500; }
-        .wmero { flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 3px 5px; align-items: center;
+        /* VU középről két irányba: a bal csatorna balra, a jobb jobbra nő */
+        .wmero { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 4px; align-items: center;
           font: 700 calc(7px * var(--bk, 1))/1 "Cantabile Sans", Arial, sans-serif; color: #c6ced6; }
-        .wmero > span { background: #2a333c; padding: 1px 3px; border-radius: 2px; }
+        .wlr { display: flex; gap: 2px; } .wlr em { font-style: normal; background: #2a333c; padding: 1px 3px; border-radius: 2px; }
+        .wsav.wbal { transform: scaleX(-1); }
+        .winfo { overflow: hidden; white-space: nowrap; font: 600 calc(10px * var(--bk, 1))/1.3 "Cantabile Sans", Arial, sans-serif; color: #5fd3ff; mask-image: linear-gradient(90deg, #000 92%, transparent); }
+        .winfo span { display: inline-block; padding-right: 40px; }
+        .winfo span.fut { animation: wfut var(--wfi, 12s) linear infinite; }
+        @keyframes wfut { 0%, 12% { transform: translateX(0); } 100% { transform: translateX(var(--wfx, -50%)); } }
+        .wtip { display: inline-flex; margin-top: 3px; border-radius: 4px; overflow: hidden; box-shadow: 0 0 0 1.5px #d7dce1; font: 800 calc(12px * var(--bk, 1))/1 "Cantabile Sans", Arial, sans-serif; }
+        .wtip:empty { display: none; }
+        .wtip b { background: #15191d; color: #fff; padding: 3px 6px; } .wtip i { font-style: normal; background: #c4261b; color: #fff; padding: 3px 6px; }
         .wsav { position: relative; height: 7px; background: repeating-linear-gradient(90deg, #12301b 0 calc(100% / 28 - 2px), transparent calc(100% / 28 - 2px) calc(100% / 28)); }
         .wsav i { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--p, 0%)) 0 0);
           background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 28 - 2px), #04070b calc(100% / 28 - 2px) calc(100% / 28)),
@@ -1463,8 +1474,8 @@ class CantabileCard extends HTMLElement {
         @container (min-height: 190px) { .wnap { white-space: normal; } .wlogo { max-height: 128px; font-size: calc(30px * var(--bk, 1)); } .weloado { font-size: calc(19px * var(--bk, 1)); } .wcim { font-size: calc(17px * var(--bk, 1)); }
           .wnap, .wnevnap { font-size: calc(12px * var(--bk, 1)); } .wido { font-size: calc(56px * var(--bk, 1)); } .wido small { font-size: calc(20px * var(--bk, 1)); }
           .wjo { font-size: calc(12px * var(--bk, 1)); } .wjo ha-icon { --mdc-icon-size: calc(26px * var(--bk, 1)); } .wado { font-size: calc(18px * var(--bk, 1)); }
-          .wsav { height: 10px; } .wmero { font-size: calc(8px * var(--bk, 1)); } .wlab { font-size: calc(11px * var(--bk, 1)); } .wjel { height: 13px; } .wjel i { width: 4px; } }
-        @container (max-height: 118px) { .wnevnap, .wlab { display: none; } .wido { font-size: calc(28px * var(--bk, 1)); } }
+          .wsav { height: 10px; } .winfo { font-size: calc(12px * var(--bk, 1)); } .wtip { font-size: calc(15px * var(--bk, 1)); } .wmero { font-size: calc(8px * var(--bk, 1)); } .wlab { font-size: calc(11px * var(--bk, 1)); } .wjel { height: 13px; } .wjel i { width: 4px; } }
+        @container (max-height: 118px) { .wnevnap, .wlab, .winfo { display: none; } .wido { font-size: calc(28px * var(--bk, 1)); } }
         @container (max-height: 96px) { .wnap { display: none; } .wlogo { max-height: 44px; } }
         @container (max-width: 330px) { .wjo span, .whsz { display: none; } .wido { font-size: calc(26px * var(--bk, 1)); } }
         .gombsor { display: flex; gap: 7px; height: 64px; flex: none; }
@@ -1910,6 +1921,7 @@ class CantabileCard extends HTMLElement {
         .bfigy .bgomb { margin-left: 6px; padding: 3px 9px; }
         .btipp { margin: -2px 0 4px; font-size: calc(12px * var(--bk, 1)); line-height: 1.35; color: #7a7064; }
         .bsor.ado { grid-template-columns: 1.3fr .8fr 70px 2.4fr auto auto; }
+        .bsor.ado input[data-m=logo] { grid-column: 1 / -1; font-size: .9em; opacity: .85; }
         .bsor.hsz2 { grid-template-columns: 1fr .7fr 2fr 1fr auto; }
         .bsor.ket { grid-template-columns: 150px 1fr; }
         .bsor input, .bsor select { width: 100%; box-sizing: border-box; border: 1px solid #c9bfa9; border-radius: 4px; padding: 5px 7px; font: calc(13px * var(--bk, 1))/1.2 "Cantabile Sans", Arial, sans-serif;
@@ -2462,10 +2474,11 @@ class CantabileCard extends HTMLElement {
                 <div class="wkoz">
                   <div class="wlogo" id="wlogo"></div>
                   <div class="wdal"><div class="weloado" id="weloado"></div><div class="wcim" id="wcim"></div>
+                    <div class="winfo"><span id="winfo"></span></div>
                     <div class="wnap" id="wnap"></div><div class="wnevnap" id="wnevnap"></div></div>
-                  <div class="wora"><div class="wido"><span id="worahm"></span><small id="wmp"></small></div><div class="wjo" id="wjo"></div></div>
+                  <div class="wora"><div class="wido"><span id="worahm"></span><small id="wmp"></small></div><div class="wjo" id="wjo"></div><span class="wtip" id="wtip"></span></div>
                 </div>
-                <div class="wmero"><span>L</span><div class="wsav" id="wsl"><i></i><b></b></div><span>R</span><div class="wsav" id="wsr"><i></i><b></b></div></div>
+                <div class="wmero"><div class="wsav wbal" id="wsl"><i></i><b></b></div><span class="wlr"><em>L</em><em>R</em></span><div class="wsav" id="wsr"><i></i><b></b></div></div>
                 <div class="wlab"><span class="wform" id="wform"></span><span class="wvol" id="wvol"></span><span class="whsz" id="whsz"></span><span class="wjel" id="wjel"><i></i><i></i><i></i><i></i></span></div>
               </div>
               <div class="jelm">${jelmero}<span class="jfel" id="jfel"></span><span class="stereo"><i></i>STEREO</span></div>
@@ -3912,16 +3925,32 @@ class CantabileCard extends HTMLElement {
     sr.getElementById("weloado").textContent = ra.szol ? (ea || (ado?.virt ? "WEB RADIO" : ado ? `${MHZ(ado.frekvencia)} MHz` : "")) : "";
     sr.getElementById("wcim").textContent = ra.szol ? dc : "";
     // az adó logója / a műsor borítója a lejátszótól; különben az adó monogramja
-    const kep = ra.szol ? a.entity_picture || kulso?.favicon || "" : "";
+    // logó: a lejátszó képe (Sonos: az adó logója vagy a borító), a NET-adóé, a beállított `logo`, vagy a Radio Browserből
+    const rb = ra.szol && !kulso && ado ? this._webLogoKer(ado) : null;
+    const kep = ra.szol ? a.entity_picture || kulso?.ikon || kulso?.favicon || ado?.logo || rb?.logo || "" : "";
     const lg = sr.getElementById("wlogo");
     if (lg.dataset.k !== kep + "|" + nev) {
       lg.dataset.k = kep + "|" + nev;
       lg.classList.toggle("ures", !ra.szol);
-      lg.innerHTML = kep ? `<img src="${ESC(kep)}" alt="">` : ESC(nev.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join("").toUpperCase() || "♪");
+      lg.classList.toggle("lg", !!kep && !(ra.szol && a.entity_picture));   // logó: egészben, fehér alapon; borító: kitöltve
+      lg.innerHTML = kep ? `<img src="${ESC(kep)}" alt="" referrerpolicy="no-referrer">` : ESC(nev.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join("").toUpperCase() || "♪");
       const img = lg.querySelector("img"); if (img) img.onerror = () => { img.remove(); lg.textContent = (nev[0] || "♪").toUpperCase(); };
     }
     const f = this._formatum;
-    sr.getElementById("wform").innerHTML = ra.szol && f?.kodek ? `<b>${ESC(f.kodek)}</b><em>${[f.kbps ? `${f.kbps} kbps` : "", f.khz ? `${String(f.khz).replace(".", ",")} kHz` : ""].filter(Boolean).join(" · ")}</em>` : "";
+    // a stream fajtája jelvényként (mint a webrádiókon: 192 | MP3), a valódi jelből, különben a katalógusból
+    const kod = String(f?.kodek || kulso?.kodek || rb?.codec || "").toUpperCase(), kbs = Number(f?.kbps) || Number(kulso?.kbps) || Number(rb?.bitrate) || 0;
+    sr.getElementById("wtip").innerHTML = ra.szol && kod ? `${kbs ? `<b>${kbs}</b>` : ""}<i>${ESC(kod)}</i>` : "";
+    sr.getElementById("wform").innerHTML = "";
+    // infósor: ország · műfaj · formátum részletei · hangszóró (fut, ha nem fér ki)
+    const orsz = kulso?.orszag || rb?.country || "", tag = (rb?.tags || "").split(",").map((x) => x.trim()).filter(Boolean).slice(0, 3).join(", ");
+    const info = ra.szol ? [orsz, tag, [kod, kbs ? `${kbs} kbps` : "", f?.khz ? `${String(f.khz).replace(".", ",")} kHz` : "", f?.bit ? `${f.bit} bit` : ""].filter(Boolean).join(" - "),
+      a.media_album_name && a.media_album_name !== nev ? a.media_album_name : ""].filter(Boolean).join("  ·  ") : "";
+    const ie = sr.getElementById("winfo");
+    if (ie.dataset.t !== info) {
+      ie.dataset.t = info; ie.textContent = info; ie.classList.remove("fut");
+      requestAnimationFrame(() => { const dob = ie.parentElement, tul = ie.scrollWidth - dob.clientWidth;
+        if (tul > 4) { ie.textContent = info + "     ·     " + info; ie.style.setProperty("--wfx", `-${(ie.scrollWidth / 2).toFixed(0)}px`); ie.style.setProperty("--wfi", `${Math.max(8, ie.scrollWidth / 2 / 30).toFixed(1)}s`); ie.classList.add("fut"); } });
+    }
     sr.getElementById("wvol").textContent = a.volume_level != null ? `VOL: ${Math.round(a.volume_level * 100)}%` : "";
     sr.getElementById("whsz").textContent = hsz ? KN(hsz) : "";
     const kbps = Number(f?.kbps) || 0, rud = !ra.szol ? 0 : s?.state === "buffering" || ra.keres ? 1 : kbps >= 256 ? 4 : kbps >= 128 ? 3 : kbps >= 64 ? 2 : kbps ? 1 : 3;
@@ -3938,6 +3967,36 @@ class CantabileCard extends HTMLElement {
     this._webOra();
     if (!this._webOraT) this._webOraT = setInterval(() => this._webOra(), 1000);
     if (ra.szol && this._mod !== "magno") this._webMeroIndit();
+  }
+
+  // a beállított adó logója, országa, műfaja, formátuma a Radio Browserből (a stream címe, különben a neve szerint);
+  // a böngészőben megjegyezve (30 nap), így egyszer kérdez adónként
+  _webLogoKer(ado) {
+    const kulcs = "cantabile-adoinfo:" + CIM(ado.url || ""), tar = (this._webInfo ||= {});
+    if (tar[kulcs] !== undefined) return tar[kulcs];
+    const t = TAR.json(kulcs);
+    if (t && Date.now() - (t.ido || 0) < 30 * 864e5) return (tar[kulcs] = t);
+    tar[kulcs] = null;
+    (async () => {
+      const ki = (x) => ({ logo: x?.favicon || "", country: x?.countrycode || "", tags: x?.tags || "", codec: x?.codec || "", bitrate: x?.bitrate || 0, ido: Date.now() });
+      let v = [];
+      try { v = await this._rb(`/json/stations/byurl?url=${encodeURIComponent(ado.url)}`); } catch (_) { /* a név szerint próbálja */ }
+      if (!v.some((x) => x.favicon)) {   // a cím szerinti találatnak nincs logója: a név szerinti, logós változat
+        const sima = (x) => KERES_NORM(x).replace(/[^a-z0-9]/g, "");
+        try { v = (await this._rb(`/json/stations/search?name=${encodeURIComponent(ado.nev)}&limit=10&hidebroken=true&order=clickcount&reverse=true`))
+          .filter((x) => sima(x.name).includes(sima(ado.nev)) || sima(ado.nev).includes(sima(x.name))).concat(v); } catch (_) { /* marad a cím szerinti */ }
+      }
+      // melyik a miénk: azonos stream-szerver, különben azonos (ékezet nélküli) név a saját országból – egy másik
+      // város azonos nevű adójának logója ne jelenjen meg
+      const gep = (u) => { try { return new URL(/^[a-z]+:\/\//i.test(u) ? u : "http://" + CIM(u)).hostname.replace(/^www\./, ""); } catch (_) { return ""; } };
+      const sajat = gep(ado.url), orsz = this._orszag(), sima2 = (x) => KERES_NORM(x).replace(/[^a-z0-9]/g, "");
+      const jo = v.find((x) => x.favicon && sajat && [x.url, x.url_resolved].some((u) => gep(u || "") === sajat))
+        || v.find((x) => x.favicon && x.countrycode === orsz && sima2(x.name) === sima2(ado.nev)) || null;
+      const ered = { ...ki(v[0]), logo: jo?.favicon || "" };
+      tar[kulcs] = ered; TAR.ir(kulcs, JSON.stringify(ered));
+      this._webRajz();
+    })();
+    return null;
   }
 
   _webOra() {
@@ -3958,7 +4017,7 @@ class CantabileCard extends HTMLElement {
       const sr = this.shadowRoot, ra = this._radioAll || {};
       if (!this.isConnected || this._config?.radio_display !== "web" || !ra.szol || this._mod === "magno") { this._webAnimT = null; ["wsl", "wsr"].forEach((x) => { const e = sr?.getElementById(x); if (e) { e.style.setProperty("--p", "0%"); e.style.setProperty("--pk", "0%"); } }); return; }
       const j = this._webJel, friss = j && performance.now() - j.t < 600;
-      const vu = (db) => Math.max(0, Math.min(1, (db + 30) / 33)), cs = (db) => Math.max(0, Math.min(1, (db + 40) / 40));
+      const vu = (db) => Math.min(1, DBPOZ(db)), cs = (db) => Math.max(0, Math.min(1, (db + 24) / 24));   // sáv: a magnó VU-skálája (0 VU = −12 dBFS), csúcs: −24…0 dBFS
       const cel = friss ? [vu(j.l), vu(j.r)] : allapot.sim.map((x, k) => (allapot.sim[k] = Math.max(0.25, Math.min(0.92, x + (Math.random() - 0.5) * 0.18))));
       const csu = friss && j.pl != null ? [cs(j.pl), cs(j.pr)] : cel.map((x) => Math.min(1, x + 0.06));
       ["l", "r"].forEach((o, k) => {
@@ -4166,7 +4225,7 @@ class CantabileCard extends HTMLElement {
         </section>
         <section class="bresz"><h3>${T("Rádióadók")} <button class="bgomb" data-a="ujado">${T("+ Új adó")}</button></h3>
           <div class="bfejlec ado"><span>${T("NÉV")}</span><span>${T("GOMBON")}</span><span>MHZ</span><span>${T("STREAM-CÍM")}</span><span></span><span></span></div>
-          ${sz.adok.map((a, i) => `<div class="bsor ado">${be("adok", i, "nev", a.nev, `placeholder="${T("Név")}"`)}${be("adok", i, "rovid", a.rovid, `placeholder="${T("(a név)")}"`)}${be("adok", i, "frekvencia", a.frekvencia, `inputmode="decimal" placeholder="${MHZ(this._sav[0])}–${MHZ(this._sav[1])}"`)}${be("adok", i, "url", a.url, 'placeholder="https://…"')}<button class="bproba" data-a="proba" data-i="${i}" title="${T("Lejátszás a választott hangszórón")}">${T("▶ Próba")}</button><button class="bx" data-a="torol" data-l="adok" data-i="${i}" title="${T("Törlés")}">×</button></div>`).join("")}
+          ${sz.adok.map((a, i) => `<div class="bsor ado">${be("adok", i, "nev", a.nev, `placeholder="${T("Név")}"`)}${be("adok", i, "rovid", a.rovid, `placeholder="${T("(a név)")}"`)}${be("adok", i, "frekvencia", a.frekvencia, `inputmode="decimal" placeholder="${MHZ(this._sav[0])}–${MHZ(this._sav[1])}"`)}${be("adok", i, "url", a.url, 'placeholder="https://…"')}<button class="bproba" data-a="proba" data-i="${i}" title="${T("Lejátszás a választott hangszórón")}">${T("▶ Próba")}</button><button class="bx" data-a="torol" data-l="adok" data-i="${i}" title="${T("Törlés")}">×</button>${be("adok", i, "logo", a.logo, `placeholder="${T("Logó képcíme (üresen: a lejátszótól vagy a Radio Browserből)")}"`)}</div>`).join("")}
           <p class="bmeg">${T("A gombok frekvencia szerint rendeződnek, 12 hely van. A frekvencia elhagyható (csak internetes adó: a skálán egyenletesen elosztva, a gombon WEB). Sonosnál a furcsa portos https-cím helyett próbáld http-vel.")}</p>
           <div class="bker"><input id="bkeres" placeholder="${T("Adó keresése név szerint (Radio Browser), pl. Kossuth, Jazzy, Rock FM")}" value="${ESC(this._keresett || "")}"><button class="bgomb" data-a="keres">${T("Keresés")}</button></div>
           <div class="btalalat">${(this._talalatok || []).map((t, i) => `<div><em>${ESC(t.name)}</em><small>${ESC([t.codec, t.bitrate ? t.bitrate + " kbps" : "", t.countrycode].filter(Boolean).join(" · "))}</small><button class="bgomb" data-a="felvesz" data-i="${i}">${T("+ Felvesz")}</button></div>`).join("")}</div>
@@ -4225,7 +4284,7 @@ class CantabileCard extends HTMLElement {
     if (a === "felvesz") {
       const t = this._talalatok[i];
       const f = this._savFrek(t.name);
-      sz.adok.push({ nev: t.name.trim(), frekvencia: f, url: t.url_resolved || t.url });
+      sz.adok.push({ nev: t.name.trim(), frekvencia: f, url: t.url_resolved || t.url, ...(t.favicon ? { logo: t.favicon } : {}) });
       return this._beallRajz(f ? "" : T("„{n}” felvéve – add meg a frekvenciáját (MHz).", { n: t.name.trim() }));
     }
     if (a === "proba") {
@@ -4276,7 +4335,7 @@ class CantabileCard extends HTMLElement {
     }
     // csak a szerkeszthető kulcsok: a többi (elrendezés stb.) vezérlőpultonként marad
     const uj = { marka: String(sz.marka || "").trim() || "Cantabile", hangszorok: hsz, magno,
-      adok: adok.map((a) => { const o = { nev: a.nev, url: a.url }; if (Number.isFinite(a.frekvencia)) o.frekvencia = a.frekvencia; if (a.rovid) o.rovid = a.rovid; return o; }) };
+      adok: adok.map((a) => { const o = { nev: a.nev, url: a.url }; if (Number.isFinite(a.frekvencia)) o.frekvencia = a.frekvencia; if (a.rovid) o.rovid = a.rovid; if (String(a.logo || "").trim()) o.logo = String(a.logo).trim(); return o; }) };
     if (sz.deezer === false) uj.deezer = false;
     if (sz.felulet === "black") uj.felulet = "black";
     if (sz.radio_display === "web") uj.radio_display = "web";
