@@ -2,6 +2,10 @@
 
 ## 2.10.0 – unreleased
 
+- **Fix (2.10.0b2):** the card's message (a question with its buttons, e.g. *Which TV should show the mirror?*) now
+  shows above the TV window. With two Cast TVs available, SEND TO TV asked which one – behind the TV window, so the
+  mirror could not be sent.
+
 - **Own stream (beta, step 1).** New *Playback mode* select (also in the card's ⚙ panel, TV section): *Direct (track by
   track)* as before, or *Own stream (MP3 / FLAC)*. In own-stream mode Cantabile decodes the cassette's tracks one after
   the other and encodes them into one continuous stream (`/api/cantabile/flow/…`, ffmpeg, 44.1 kHz / 16 bit): the

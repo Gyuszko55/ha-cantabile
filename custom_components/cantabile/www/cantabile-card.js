@@ -2423,7 +2423,7 @@ class CantabileCard extends HTMLElement {
         :host([keskeny]) .fbill { justify-content: center; }
         :host([keskeny]) .fbill .bill { flex: 1 1 0; min-width: 0; max-width: 104px; padding: 13px 3px 4px; }
         :host([keskeny]) .fbill .bill b { font-size: calc(10px * var(--bk, 1)); letter-spacing: .02em; }
-        .uzreteg { position: absolute; left: 0; right: 0; z-index: 60; display: flex; justify-content: center; pointer-events: none; transform: translateY(-50%); }
+        .uzreteg { position: absolute; left: 0; right: 0; z-index: 64; display: flex; justify-content: center; pointer-events: none; transform: translateY(-50%); }
         .uzablak { pointer-events: none; opacity: 0; transform: translateY(-12px) scale(.97); transition: opacity .35s ease, transform .45s cubic-bezier(.2,1.2,.4,1);
           position: relative; overflow: hidden; box-sizing: border-box; width: min(86%, 440px); padding: 11px 16px 13px; border-radius: 7px; cursor: pointer;
           background: linear-gradient(180deg, rgba(30,32,36,.94), rgba(10,11,13,.96)); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
