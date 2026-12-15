@@ -95,6 +95,11 @@ cassette counter shows which track of the list plays (e.g. 012/300).
 - **Save a station**: a long press on a preset button saves the NET station that plays there – also over an older one,
   with *Undo* in the message; a long press on an empty slot adds it (admins).
 - SIGNAL meter that follows the real stream bitrate.
+- **Web radio display** instead of the tuning scale (⚙ → *General* → *Radio display*, YAML `radio_display: web`): the
+  station in a red bar with its preset number, the station logo or the programme's cover, artist and title (also the
+  song the station broadcasts in its stream, ICY `StreamTitle`), a large clock, the date, the name day, the weather, a
+  segmented L/R level meter from the real signal, the stream type (`192 | MP3`) and an info line. The tuning wheel stays
+  beside it.
 
 ## Cassette deck
 
@@ -549,6 +554,9 @@ tape:
   vu_delay: 0                    # seconds; delays the real VU signal to match the speaker's buffer
 deezer: true                     # false hides the DEEZER tab
 multiroom: true                  # with two or more Sonos speakers: a “Both” position
+radio_display: scale             # scale (tuning scale) | web (web radio display: clock, cover, level meter)
+weather: weather.home            # optional: the weather on the web radio display
+nameday: sensor.nevnap           # optional: the name day on the web radio display (sensor.nevnap by default, if it exists)
 ```
 
 The earlier Hungarian keys (`hangszorok`, `adok`, `magno`, `nas` …) are accepted as well; ⚙ Save writes back in the same form.

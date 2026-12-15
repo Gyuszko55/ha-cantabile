@@ -95,6 +95,10 @@ a lista hányadik száma szól (pl. 012/300).
 - **Adó mentése**: egy adógombot hosszan nyomva a szóló NET-adót menti oda – egy régebbit is felülírhat, az üzenetben
   *Visszavon* gombbal; üres helyen hosszan nyomva hozzáadja (rendszergazda).
 - SIGNAL-műszer, ami a valódi stream bitrátáját követi.
+- **Webrádió-kijelző** a hangolóskála helyett (⚙ → *Általános* → *Rádió kijelző*, YAML `radio_display: web`): az adó piros
+  sávban a gomb számával, az adó logója vagy a műsor borítója, előadó és cím (az adó streamjében sugárzott dal is, ICY
+  `StreamTitle`), nagy óra, dátum, névnap, időjárás, szegmenses B/J szintmérő a valódi jelből, a stream fajtája
+  (`192 | MP3`) és egy infósor. A lendkerék mellette marad.
 
 ## Tape deck
 
@@ -544,6 +548,9 @@ tape:
   vu_delay: 0                    # mp; a valódi VU-jelet a hangszóró pufferéhez igazítja
 deezer: true                     # false = nincs DEEZER fül
 multiroom: true                  # két vagy több Sonosnál „Mindkettő” állás
+radio_display: scale             # scale (hangolóskála) | web (webrádió-kijelző: óra, borító, szintmérő)
+weather: weather.otthon          # elhagyható: az időjárás a webrádió-kijelzőn
+nameday: sensor.nevnap           # elhagyható: a névnap a webrádió-kijelzőn (alapból sensor.nevnap, ha van)
 ```
 
 A korábbi magyar kulcsok (`hangszorok`, `adok`, `magno`, `nas` …) is működnek; a ⚙ Mentés abban a formában ír vissza, amiben a beállítás volt.
