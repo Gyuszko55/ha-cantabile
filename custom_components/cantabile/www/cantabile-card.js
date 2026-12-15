@@ -341,6 +341,10 @@ const EN = {
   "{n} szám nincs meg, kimarad.": "{n} tracks weren't found and are skipped.",
   "zenemappa": "music folder",
   "TV-kinézet": "TV look",
+  "Lejátszás": "Playback",
+  "Közvetlen (számonként)": "Direct (track by track)",
+  "Saját folyam (MP3)": "Own stream (MP3)",
+  "Saját folyam (FLAC)": "Own stream (FLAC)",
   "Kinézet": "Look",
   "Forgó bakelit körspektrummal": "Spinning vinyl with circular spectrum",
   "Equalizer-sávok": "Equaliser bars",
@@ -4248,7 +4252,8 @@ class CantabileCard extends HTMLElement {
     if (!Object.keys(this._tvMap || {}).length && !Object.values(st).some((x) => x.attributes?.cast_entity)) return;
     const visual = TV_KINEZETEK.includes(st[id.v].state) ? st[id.v].state : "cover", lyrics = st[id.d].state === "on";
     this._tvEnt = id;
-    sz.tv = { visual, lyrics, eredeti: `${visual}|${lyrics}` };
+    const mode = id.m && st[id.m] ? st[id.m].state : null;           // lejátszási mód (közvetlen / saját folyam, folyam.py)
+    sz.tv = { visual, lyrics, mode, eredeti: `${visual}|${lyrics}`, eredetiMod: mode };
     this._beallRajz();
   }
 
@@ -4318,6 +4323,7 @@ class CantabileCard extends HTMLElement {
         ${sz.tv ? `<section class="bresz"><h3>${T("TV-kinézet")}</h3>
           <div class="bsor ket"><label>${T("Kinézet")}</label><select data-l="tv" data-i="0" data-m="visual">${[["vinyl", T("Forgó bakelit körspektrummal")], ["cover", T("Csak borító")], ["bars", T("Equalizer-sávok")], ["wave", T("Hullámforma")], ["both", T("Sávok és hullámforma")]].map(([v, n]) => `<option value="${v}" ${sz.tv.visual === v ? "selected" : ""}>${n}</option>`).join("")}</select></div>
           <div class="bsor ket"><label>${T("Futó dalszöveg")}</label><select data-l="tv" data-i="0" data-m="lyrics"><option value="1" ${sz.tv.lyrics ? "selected" : ""}>${T("Látszik")}</option><option value="0" ${sz.tv.lyrics ? "" : "selected"}>${T("Nem látszik")}</option></select></div>
+          ${sz.tv.mode ? `<div class="bsor ket"><label>${T("Lejátszás")}</label><select data-l="tv" data-i="0" data-m="mode">${[["direct", T("Közvetlen (számonként)")], ["flow_mp3", T("Saját folyam (MP3)")], ["flow_flac", T("Saját folyam (FLAC)")]].map(([v, n]) => `<option value="${v}" ${sz.tv.mode === v ? "selected" : ""}>${n}</option>`).join("")}</select></div>` : ""}
           <p class="bmeg">${T("A Cantabile TV-oldal kinézete a Cast-os TV-ken (TV-botok, Android TV, Nest Hub) – minden TV-n egyszerre. A DLNA-s TV-n nincs TV-oldal.")}</p>
         </section>` : ""}
         <section class="bresz"><h3>${T("Tape deck")}</h3>
@@ -4461,6 +4467,10 @@ class CantabileCard extends HTMLElement {
           await this._hass.callService("select", "select_option", { entity_id: this._tvEnt.v, option: sz.tv.visual });
           await this._hass.callService("switch", sz.tv.lyrics ? "turn_on" : "turn_off", { entity_id: this._tvEnt.d });
         } catch (e) { hibas.push(T("TV-kinézet")); }
+      }
+      if (sz.tv?.mode && this._tvEnt?.m && sz.tv.mode !== sz.tv.eredetiMod) {
+        try { await this._hass.callService("select", "select_option", { entity_id: this._tvEnt.m, option: sz.tv.mode }); }
+        catch (e) { hibas.push(T("Lejátszás")); }
       }
       this._beallZar();
       const nevek = mentve.map((u) => lista.find((d) => d.url_path === u)?.title || u || T("Áttekintés")).join(", ");
@@ -6401,7 +6411,7 @@ const ORA_OPC = (h) => {
 const TV_KINEZETEK = ["vinyl", "cover", "bars", "wave", "both"];
 const TV_KIN_ID = (st) => {
   const id = {};
-  for (const [e, s] of Object.entries(st || {})) { const a = s?.attributes?.cantabile_tv; if (a === "visual") id.v = e; else if (a === "lyrics") id.d = e; }
+  for (const [e, s] of Object.entries(st || {})) { const a = s?.attributes?.cantabile_tv; if (a === "visual") id.v = e; else if (a === "lyrics") id.d = e; else if (a === "playback") id.m = e; }
   return id;
 };
 
@@ -6417,7 +6427,7 @@ class CantabileTv extends HTMLElement {
 
 // amit ez a TV-oldal tud (a szerver ebből látja, ha egy frissítés után még a régi kód fut a TV-n, és újraküldi)
 // a TV-oldal képességei; a „v:…” a betöltött kártyakód változata (a szerver ebből látja, ha a TV-n régi kód fut, és újraküldi)
-const TV_KEPES = ["mirror", "source", "clock24", "weather", `v:${KARTYA_V}`];
+const TV_KEPES = ["mirror", "source", "clock24", "weather", "flow", `v:${KARTYA_V}`];
 
 // a hang, az elemző és a szóló szám az oldalhoz tartozik, nem a kártyapéldányhoz (lásd a BT kimenetnél is)
 const TV_KOZOS = {};

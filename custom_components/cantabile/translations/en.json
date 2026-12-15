@@ -292,6 +292,14 @@
           "wave": "Waveform",
           "both": "Bars and waveform"
         }
+      },
+      "playback_mode": {
+        "name": "Playback mode",
+        "state": {
+          "direct": "Direct",
+          "flow_mp3": "Own stream (MP3)",
+          "flow_flac": "Own stream (FLAC)"
+        }
       }
     },
     "switch": {

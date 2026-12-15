@@ -5,7 +5,7 @@ from __future__ import annotations
 from homeassistant.core import HomeAssistant
 
 DOMAIN = "cantabile"
-VERSION = "2.9.4"
+VERSION = "2.10.0b1"
 
 # a kártya és a betűkészlet a saját statikus útvonalon
 STATIC_URL = "/cantabile_static"
@@ -28,6 +28,12 @@ UID_SLEEP = "sleep_timer"
 UID_NET = "net_station"
 UID_TV_VISUAL = "tv_visual"
 UID_TV_LYRICS = "tv_lyrics"
+UID_PLAYBACK_MODE = "playback_mode"
+
+# lejátszási mód (select): közvetlen (a lejátszó maga kéri a fájlokat) vagy saját folyam (folyam.py)
+MOD_KOZVETLEN = "direct"
+MOD_FORMATUM = {"flow_mp3": "mp3", "flow_flac": "flac"}
+MODOK = [MOD_KOZVETLEN, *MOD_FORMATUM]
 
 SIGNAL_SLEEP = f"{DOMAIN}_sleep_changed"
 SIGNAL_NET = f"{DOMAIN}_net_changed"

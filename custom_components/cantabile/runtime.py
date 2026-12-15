@@ -32,7 +32,7 @@ from homeassistant.helpers.event import async_call_later, async_track_state_chan
 from homeassistant.util import dt as dt_util
 
 from . import hezagmentes, ma
-from .const import ROUNDS_INFINITE, SIGNAL_NET, SIGNAL_SLEEP, SIGNAL_UPNP
+from .const import MOD_FORMATUM, MOD_KOZVETLEN, ROUNDS_INFINITE, SIGNAL_NET, SIGNAL_SLEEP, SIGNAL_UPNP
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -110,6 +110,15 @@ class Sorrend:
         self.lista, self.i = uj[hol + 1:] if self.kor == 1 else uj, 0 if self.kor == 1 else hol + 1
 
 
+def _folyam_lejatszo(hass: HomeAssistant, entity_id: str) -> Any:
+    """A Cantabile TV-lejátszó, ha ezen szólhat saját folyam (első lépésben csak a Cast-os TV-oldal)."""
+    from .const import DOMAIN  # noqa: PLC0415
+
+    kp = hass.data.get(DOMAIN, {}).get("tv")
+    lj = kp.lejatszok.get(entity_id) if kp is not None else None
+    return lj if lj is not None and lj.folyam_kepes() else None
+
+
 def sonos_e(hass: HomeAssistant, entity_id: str) -> bool:
     ent = er.async_get(hass).async_get(entity_id)
     return bool(ent and ent.platform == "sonos")
@@ -130,6 +139,7 @@ class Cantabile:
         self._szamlalo: dict[str, dict[str, int]] = {}
         self._le: list[Callable[[], None]] = []
         self._upnp: dict[str, dict[str, Any]] = {}  # a hézagmentes lejátszó pontos állapota lejátszónként (hezagmentes.py)
+        self.folyam_mod = MOD_KOZVETLEN             # lejátszási mód: közvetlen vagy saját folyam (folyam.py, select)
 
     # ---- indítás / leállítás ----
     @callback
@@ -249,6 +259,10 @@ class Cantabile:
             except Exception:  # noqa: BLE001
                 _LOGGER.debug("Cantabile: %s UPnP-n nem érhető el, számonként indítom", entity_id, exc_info=True)
             self._sorrend[entity_id] = sorrend
+            if (fmt := MOD_FORMATUM.get(self.folyam_mod)) and (lj := _folyam_lejatszo(self.hass, entity_id)) is not None:
+                # saját folyam: a lejátszó egyetlen folyamot kap (ha a sorrend elején nincs helyi fájl, számonként megy)
+                if await lj.folyam_lejatszik(sorrend, fmt):
+                    return
             if dmr is not None:
                 await hezagmentes.lejatszik(self.hass, dmr, entity_id, sorrend, lambda a: self._upnp_jelent(entity_id, a))
                 return

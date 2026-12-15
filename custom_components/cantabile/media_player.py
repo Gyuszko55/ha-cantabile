@@ -33,6 +33,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event, async_track_time_interval
 from homeassistant.util import dt as dt_util
 
+from . import folyam
 from .const import CONF_TV_PLAYERS, DOMAIN, SIGNAL_UPNP
 from .entity import CantabileEntity
 from .tv import ATKODOLANDO, TV_DASHBOARD, TV_VIEW, kozpont
@@ -45,7 +46,7 @@ RADIO_ID = re.compile(r"^(x-rincon-mp3radio|x-sonosapi-stream|x-sonosapi-radio|x
 # a Sonos szolgáltatás-azonosítója (sid=…) → a zeneszolgáltató neve (a kártya forrás-dobozával egyezően)
 # amit a TV-oldaltól várunk: ha valamelyik hiányzik (egy frissítés után még a régebbi kártyakód fut a TV-n), az oldal a
 # következő lejátszáskor / tükrözéskor újra kimegy (a Cast-vevő a HA újraindulásakor csak újracsatlakozik, a kódot nem tölti újra)
-TUKOR_KEPES = {"mirror", "source", "clock24"}
+TUKOR_KEPES = {"mirror", "source", "clock24", "flow"}
 SONOS_SID = {2: "Deezer", 9: "Spotify", 12: "Spotify", 174: "TIDAL", 204: "Apple Music", 284: "YouTube Music", 160: "SoundCloud"}
 
 TAMOGATOTT = (
@@ -114,6 +115,8 @@ class CantabileTv(CantabileEntity, MediaPlayerEntity):
         self.ujrakuldes_zar = asyncio.Lock()   # egyszerre egy újraküldés; a lejátszás megvárja
         self.inditas = 0                       # a lejátszás-indítások száma (az újraküldés ne írja felül az újabbat)
         self._ugrik_le: Any = None
+        self._folyam: folyam.Folyam | None = None   # saját folyam szól (folyam.py): a szám adatai a szakaszokból
+        self._szakasz_i = 0
 
     async def async_added_to_hass(self) -> None:
         kp = kozpont(self.hass)
@@ -228,12 +231,16 @@ class CantabileTv(CantabileEntity, MediaPlayerEntity):
             self._meta, self._src = msg["meta"], msg.get("src") or self._src
         if "track" in msg:
             self._cue_i = msg["track"]
+        if self._folyam is not None and "flow" in msg:
+            self._szakasz_valt(int(msg["flow"]))
         self._allapot = {"playing": MediaPlayerState.PLAYING, "paused": MediaPlayerState.PAUSED}.get(msg["state"], MediaPlayerState.IDLE)
         if self._allapot == MediaPlayerState.PLAYING:
             self._szolt = time.monotonic()
+        if self._folyam is not None:
+            self._folyam.szunet(self._allapot == MediaPlayerState.PAUSED)
         if msg.get("position") is not None:
             self._poz, self._poz_ido = msg["position"] + (self._atk_kezdet if self._atkodolva else 0), dt_util.utcnow()
-        if msg.get("duration"):
+        if msg.get("duration") and self._folyam is None:
             # átkódolt folyamnál a TV-oldal a folyam hosszát jelenti (a kezdőponttól hátralévő időt): a teljes hossz ennyivel több
             self._hossz = msg["duration"] + (self._atk_kezdet if self._atkodolva else 0)
         self.async_write_ha_state()
@@ -282,9 +289,10 @@ class CantabileTv(CantabileEntity, MediaPlayerEntity):
     @property
     def media_content_id(self) -> str | None:
         # zenemappás fájlnál belső webcím (mint a WiiM-é): a kártya ebből ismeri fel a NAS-t és a számot, a VU-elemző a fájlt
-        if self._src and self._src.startswith("/media/") and not self.dlna:
-            if self._cim_tar[0] != self._src:            # számonként egyszer írja alá
-                self._cim_tar = (self._src, kozpont(self.hass).belso_cim(self._src.split("?")[0]))
+        src = self._szakasz().src if self._folyam is not None and self._szakasz() else self._src
+        if src and src.startswith("/media/") and not self.dlna:
+            if self._cim_tar[0] != src:                  # számonként egyszer írja alá
+                self._cim_tar = (src, kozpont(self.hass).belso_cim(src.split("?")[0]))
             return self._cim_tar[1] or self._mcid
         return self._mcid
 
@@ -339,6 +347,8 @@ class CantabileTv(CantabileEntity, MediaPlayerEntity):
             if (h := self._cue_hatar()) and poz is not None:
                 return max(0.0, float(poz) - h[0])          # CUE-s albumnál a számon belüli idő
             return poz
+        if self._folyam is not None and (sz := self._szakasz()) and self._poz is not None:
+            return max(0.0, self._poz - sz.start)        # a folyam idejéből a számon belüli idő
         if (h := self._cue_hatar()) and self._poz is not None:
             return max(0.0, self._poz - h[0])
         return self._poz
@@ -359,6 +369,8 @@ class CantabileTv(CantabileEntity, MediaPlayerEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         a = {"cast_entity": self.cast, "tv_mode": "dlna" if self.dlna else "cast", "tv_page": self.oldal is not None}
+        if self._folyam is not None:
+            a["flow"] = self._folyam.formatum      # saját folyam szól (a kártya ebből tudja)
         if self._tukor:
             a["mirror_of"] = self._tukor
         if self._meta.get("cue"):
@@ -367,7 +379,7 @@ class CantabileTv(CantabileEntity, MediaPlayerEntity):
 
     def pillanat(self) -> dict[str, Any] | None:
         """Ha a TV-oldal szól vagy szünetel: mit (cím, adatlap) és honnan – az oldal újraküldése után innen folytatja."""
-        if self.dlna or self._tukor or self._src is None or self._allapot not in (MediaPlayerState.PLAYING, MediaPlayerState.PAUSED):
+        if self.dlna or self._tukor or self._folyam is not None or self._src is None or self._allapot not in (MediaPlayerState.PLAYING, MediaPlayerState.PAUSED):
             return None
         # a fájlon belüli (nyers) pozíció, a legutóbbi jelentés óta eltelt idővel
         poz = float(self._poz or 0.0)
@@ -613,6 +625,7 @@ class CantabileTv(CantabileEntity, MediaPlayerEntity):
 
     async def async_play_media(self, media_type: str, media_id: str, **kwargs: Any) -> None:
         self.tukor_vege(kuld=False)
+        self._folyam_le()
         kp = kozpont(self.hass)
         self.inditas += 1
         if self.ujrakuldes_zar.locked():                  # épp újraküldjük az oldalt: megvárjuk (utána erre az oldalra megy)
@@ -720,6 +733,8 @@ class CantabileTv(CantabileEntity, MediaPlayerEntity):
     async def async_media_pause(self) -> None:
         if self._tukor:
             return                                  # tükör: a TV nem szól, nincs mit szüneteltetni
+        if self._folyam is not None:
+            self._folyam.szunet(True)
         if self.dlna:
             await self._cel_hiv("media_pause")
             return
@@ -736,6 +751,7 @@ class CantabileTv(CantabileEntity, MediaPlayerEntity):
     async def async_media_stop(self) -> None:
         if self._tukor:
             return                                  # a kártya váltáskor leállítja a TV-t: a tükör marad
+        self._folyam_le()
         if self.dlna:
             await self._cel_hiv("media_stop")
             return
@@ -743,6 +759,13 @@ class CantabileTv(CantabileEntity, MediaPlayerEntity):
 
     async def async_media_seek(self, position: float) -> None:
         if self._tukor:
+            return
+        if self._folyam is not None:
+            # a folyamban nem lehet tekerni: a szóló számtól, a kért ponttól új folyam indul
+            s, sz = self._folyam.sorrend, self._szakasz()
+            szamok = list(getattr(s, "szamok", None) or [])
+            if sz and sz.mcid in szamok:
+                self.rt.play_tracks(self.entity_id, szamok, szamok.index(sz.mcid), position)
             return
         if self.dlna:
             # sok DLNA-s TV nem tud tekerni (vagy élő videónál nem lehet): csendben kimarad, nem hibaüzenet
@@ -772,6 +795,102 @@ class CantabileTv(CantabileEntity, MediaPlayerEntity):
         if not self._cue_lep(-1):
             self.rt.ugrik(self.entity_id, -1)
 
+    # ---- saját folyam (folyam.py) ----
+    def _szakasz(self) -> folyam.Szakasz | None:
+        sz = self._folyam.szakaszok if self._folyam is not None else []
+        return next((x for x in sz if x.n == self._szakasz_i), sz[0] if sz else None)
+
+    @callback
+    def _szakasz_valt(self, n: int) -> None:
+        """A TV-oldal szerint a folyam n. száma szól: annak adatai (cím, borító, hossz) és a sorrendben a szóló szám."""
+        if self._folyam is None or n == self._szakasz_i and self._meta:
+            return
+        sz = next((x for x in self._folyam.szakaszok if x.n == n), None)
+        if sz is None:
+            return
+        self._szakasz_i, self._meta, self._mcid = n, sz.meta, sz.mcid
+        self._hossz = sz.meta.get("duration") or None
+        if hasattr(self._folyam.sorrend, "most"):
+            self._folyam.sorrend.most = sz.mcid
+
+    @callback
+    def _uj_szakasz(self, fl: folyam.Folyam, sz: folyam.Szakasz) -> None:
+        if self._folyam is fl:
+            self.uzen({"cmd": "flow_add", "src": self._src, "items": [sz.oldalnak()]})
+
+    @callback
+    def _folyam_le(self) -> None:
+        if self._folyam is not None:
+            self._folyam.leallit()
+            self._folyam = None
+            self.async_write_ha_state()
+
+    async def _folyam_felold(self, mcid: str) -> tuple[str, str, dict[str, Any]] | None:
+        kp = kozpont(self.hass)
+        cim = await kp.feloldas(mcid, self.entity_id)
+        src, fajl = kp.forras(cim)
+        if not fajl:
+            return None                         # nem helyi fájl (pl. webes adó): a folyamba nem kerül
+        meta = await kp.adatok(cim, fajl, {}, hatter=True)
+        meta = {k: v for k, v in meta.items() if not k.startswith("_") and k != "cue"}
+        return src, fajl, meta
+
+    def folyam_kepes(self) -> bool:
+        """Szólhat-e ezen a lejátszón saját folyam (első lépésben: a Cast-os TV-oldal)."""
+        return not self.dlna
+
+    async def folyam_lejatszik(self, sorrend: Any, formatum: str) -> bool:
+        """A sorrend saját folyamként; addig tart, amíg a folyam szól (vagy le nem cserélik). False, ha a sorrend elején
+        nincs helyi fájl – ilyenkor a sorozatlejátszó számonként indít."""
+        from .runtime import var  # noqa: PLC0415
+
+        kp = kozpont(self.hass)
+        if formatum == "flac" and self.entity_id in kp.nem_flac:
+            formatum = "mp3"                    # ez a TV-oldal a FLAC-ot nem nyitja meg
+        kezdet = 0.0
+        if getattr(sorrend, "kezd_poz", None):        # hangszóróváltás / tekerés: az első szám innen
+            kezdet = round(sorrend.kezd_poz + time.monotonic() - sorrend.kezd_ido, 1)
+            sorrend.kezd_poz = None
+        fl: folyam.Folyam | None = None
+        fl = folyam.Folyam(self.hass, sorrend, formatum, self._folyam_felold, lambda sz: self._uj_szakasz(fl, sz), kezdet)
+        elso = await fl.elokeszit()
+        if elso is None:
+            return False
+        self.tukor_vege(kuld=False)
+        self.inditas += 1
+        if self.ujrakuldes_zar.locked():
+            async with self.ujrakuldes_zar:
+                pass
+        if self.oldal is not None and (not TUKOR_KEPES <= self.oldal_kepes or kp.regi_kod(self)):
+            self.ujratoltve = kp.kartya_v()
+            await kp.ujrakuld(self, folytatva=False)
+        await kp.oldalt_kuld(self)
+        if self._folyam is not None:
+            self._folyam.leallit()
+        folyam.bejegyez(self.hass, fl)
+        fl.szakaszok.append(elso)
+        self._folyam, self._szakasz_i = fl, elso.n
+        if hasattr(sorrend, "most"):
+            sorrend.most = elso.mcid
+        self._src = fl.cim()
+        self._fajl, self._atkodolva, self._atk_kezdet, self._atkod_fut, self._inditas_adat = None, False, 0.0, False, None
+        self._mcid, self._meta, self._cue_i = elso.mcid, elso.meta, None
+        self._hossz, self._poz, self._poz_ido = elso.meta.get("duration") or None, 0.0, dt_util.utcnow()
+        self._allapot = MediaPlayerState.PLAYING
+        self.uzen({"cmd": "play", "src": self._src, "meta": elso.meta, "flow": [elso.oldalnak()], "t": time.time()})
+        self.async_write_ha_state()
+        try:
+            if not await var(self.hass, self.entity_id, lambda st: self._folyam is not fl or bool(st and st.state == "playing"), 30):
+                return True
+            await var(self.hass, self.entity_id,
+                       lambda st: self._folyam is not fl or not st or st.state not in (MediaPlayerState.PLAYING, MediaPlayerState.PAUSED))
+        finally:
+            fl.leallit()
+            if self._folyam is fl:
+                self._folyam = None
+                self.async_write_ha_state()
+        return True
+
     def _cue_lep(self, lepes: int) -> bool:
         """CUE-s albumnál a fájlon belül ugrik (Cast módban; a DLNA-videón nem lehet tekerni)."""
         cue = self._meta.get("cue")
@@ -795,6 +914,7 @@ class CantabileTv(CantabileEntity, MediaPlayerEntity):
 
     async def async_turn_off(self) -> None:
         self.tukor_vege()
+        self._folyam_le()
         if self.dlna:
             await self._cel_hiv("media_stop")
             return

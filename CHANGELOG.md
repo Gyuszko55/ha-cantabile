@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.10.0 – unreleased
+
+- **Own stream (beta, step 1).** New *Playback mode* select (also in the card's ⚙ panel, TV section): *Direct (track by
+  track)* as before, or *Own stream (MP3 / FLAC)*. In own-stream mode Cantabile decodes the cassette's tracks one after
+  the other and encodes them into one continuous stream (`/api/cantabile/flow/…`, ffmpeg, 44.1 kHz / 16 bit): the
+  player gets a single address, so there is no gap between tracks. Before each track the stream announces where it
+  starts, so the TV page shows the right title, cover and time. Next / previous and seeking start a new stream from the
+  requested point (1–3 s); pause stops the encoder's lead (at most 20 s ahead). Step 1 works with local music-folder
+  files on Cast TV pages (Cantabile TV players); other tracks and players play directly as before. A CUE album file
+  plays as one track for now.
+
 ## 2.9.4 – 2026-12-15
 
 - **Faster card load.** The parts needed less often are now separate files, loaded the first time they are used: the

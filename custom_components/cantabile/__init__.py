@@ -14,7 +14,7 @@ kártyához a szerveren kell:
     hézagmentes WiiM-lejátszás (hezagmentes.py), rádióadó-továbbító a BT kimenethez (tovabbito.py), saját zene
     átmeneti feltöltése más hangszórókhoz (atmeneti.py), hangszóró-foglalás a felhasználók kártyái között (foglalas.py),
     a hangszóró bemenete és hangszíne a kártya lenyíló előlapjához (hangszin.py), a Music Assistant mint választható
-    forrás – ha be van állítva (ma.py).
+    forrás – ha be van állítva (ma.py), saját folyam: a kazetta egyetlen, folyamatos hangfolyamként (folyam.py).
 """
 
 from __future__ import annotations
@@ -36,7 +36,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.typing import ConfigType
 
-from . import atmeneti, foglalas, halkitas, hangszin, helyettesit, library, listak, ma, llm, lyrics, music, naplo, party, sonossor, streaming, tovabbito, tv, tv_kinezet, utmatrix, varazslo, vu, wiim_deezer
+from . import atmeneti, folyam, foglalas, halkitas, hangszin, helyettesit, library, listak, ma, llm, lyrics, music, naplo, party, sonossor, streaming, tovabbito, tv, tv_kinezet, utmatrix, varazslo, vu, wiim_deezer
 from .const import (
     CARD_URL, CONF_DUCK_LEVEL, CONF_DUCK_SOURCES, CONF_LLM_API, DOMAIN, DUCK_LEVEL_DEFAULT, STATIC_URL, UID_NET, UID_ROUNDS,
     UID_SLEEP, VERSION,
@@ -62,6 +62,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     library.regisztral(hass)
     lyrics.regisztral(hass)
     hass.http.register_view(tovabbito.Tovabbito(hass))
+    folyam.regisztral(hass)
     music.figyel(hass)
     atmeneti.regisztral(hass)
     streaming.regisztral(hass)

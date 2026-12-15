@@ -571,9 +571,15 @@ CantabileTv: class {
       return;
     }
     if (m.cmd === "play" || m.cmd === "stop") this._tukorVege();
+    if (m.cmd === "flow_add") {                     // saját folyam: a következő szám(ok) helye a folyamban
+      if (this._flow && m.src === this._src) for (const x of m.items || []) if (!this._flow.some((y) => y.n === x.n)) this._flow.push(x);
+      return;
+    }
     if (m.cmd === "play") {
       this._src = m.src;
       this._meta = m.meta || {};
+      this._flow = Array.isArray(m.flow) ? [...m.flow] : null;   // saját folyam: [{n, start, meta}] – a szám az időből derül ki
+      this._flowI = this._flow ? this._flow[0]?.n ?? null : null;
       this._cueI = this._meta.cue ? -1 : null;      // az első jelzés már kiírja az „1 / N” sorszámot
       this._mutat(this._meta);
       // hangszóróváltás: rögtön onnan szól, ahol a régi tartott (médiatöredék – nincs tekerés, nem hallatszik az eleje)
@@ -584,7 +590,7 @@ CantabileTv: class {
     } else if (m.cmd === "pause") { a.pause(); this._allapot = "paused"; }
     else if (m.cmd === "resume") { this._allapot = "playing"; try { await a.play(); } catch (e) { this._jelent(String(e)); } }
     else if (m.cmd === "seek") { try { a.currentTime = m.position; } catch (e) {} }
-    else if (m.cmd === "stop") { a.pause(); a.removeAttribute("src"); a.load(); this._allapot = "idle"; this._v.classList.add("ures2"); }
+    else if (m.cmd === "stop") { a.pause(); a.removeAttribute("src"); a.load(); this._allapot = "idle"; this._v.classList.add("ures2"); this._flow = null; }
     this._v.classList.toggle("szun", this._allapot === "paused");
     this._jelent();
   }
@@ -614,7 +620,7 @@ CantabileTv: class {
     if (!this._tv || this._tukor) return;           // tükörben a TV nem szól: a lejátszó állapota „idle” marad
     const a = this._a, hossz = a && isFinite(a.duration) ? a.duration : null;
     this._h.callWS({ type: "cantabile/tv/report", tv: this._tv, state: this._allapot || "idle", position: a ? a.currentTime : null,
-      duration: hossz, src: this._src || null, ...(hiba ? { error: hiba } : {}), ...(this._cueI != null ? { track: this._cueI } : {}),
+      duration: hossz, src: this._src || null, ...(hiba ? { error: hiba } : {}), ...(this._cueI != null ? { track: this._cueI } : {}), ...(this._flow && this._flowI != null ? { flow: this._flowI } : {}),
       ...(metaval && this._meta ? { meta: this._meta } : {}) })
       .then((v) => {
         // a lejátszó nem tudja, mi szól (pl. az integráció újratöltődött): adatok újra, és újra bejelentkezés
@@ -628,6 +634,7 @@ CantabileTv: class {
 
   // CUE-s album (egyetlen fájl): melyik szám szól az idő alapján – címet, előadót, sorszámot cserél, jelenti a szervernek
   _cueKovet() {
+    if (this._flow) return this._flowKovet();
     const cue = this._meta?.cue, a = this._a;
     if (!cue || !a) return null;
     let i = 0;
@@ -639,6 +646,23 @@ CantabileTv: class {
     }
     const vege = i + 1 < cue.length ? cue[i + 1].start : (isFinite(a.duration) ? a.duration : 0);
     return { kezd: cue[i].start, hossz: vege - cue[i].start };
+  }
+
+  // saját folyam: a folyam ideje szerint szóló szám – számváltáskor új adatok (cím, borító, háttér), jelentés a szervernek
+  _flowKovet() {
+    const f = this._flow, a = this._a;
+    if (!f || !f.length || !a) return null;
+    let i = 0;
+    while (i + 1 < f.length && a.currentTime >= f[i + 1].start - 0.2) i++;
+    const sz = f[i];
+    if (sz.n !== this._flowI) {
+      this._flowI = sz.n;
+      this._meta = sz.meta || {};
+      this._mutat(this._meta);
+      this._jelent();
+    }
+    const hossz = Number(sz.meta?.duration) || (i + 1 < f.length ? f[i + 1].start - sz.start : 0);
+    return { kezd: sz.start, hossz };
   }
 
   // ---- megjelenítés ----

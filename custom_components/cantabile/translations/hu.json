@@ -292,6 +292,14 @@
           "wave": "Hullámforma",
           "both": "Sávok és hullámforma"
         }
+      },
+      "playback_mode": {
+        "name": "Lejátszási mód",
+        "state": {
+          "direct": "Közvetlen",
+          "flow_mp3": "Saját folyam (MP3)",
+          "flow_flac": "Saját folyam (FLAC)"
+        }
       }
     },
     "switch": {
