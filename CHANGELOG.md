@@ -8,6 +8,9 @@
 - **Front panels as variable sets.** The black front panel's colours are now one set of role-named CSS variables
   (`--el-…`, e.g. `--el-felirat-halvany` for the dim labels); the dark-panel rules only use these. A new dark finish is a
   new variable set and one line in `ELOLAPOK`. The black panel looks exactly as before (checked pixel by pixel).
+- **Card test bench** (`tests/kartya`): the card drawn with a mock Home Assistant; `osszevet.sh <ref>` compares 32
+  pictures (2 widths × silver/black × 8 states) with an earlier version pixel by pixel, `ellenoriz.js` checks the
+  front-panel variables and reduce motion.
 
 ## 2.9.2 – 2026-11-26
 

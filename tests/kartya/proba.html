@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<!-- A Cantabile kártya próbapadja: a kártya hamis Home Assistant-adatokkal, élő HA nélkül.
+     ?f=<a kártyafájl útja ehhez a laphoz képest>  &finish=silver|black  &w=<a kártya szélessége px-ben>  (a képeket a kepek.js készíti) -->
+<html lang="hu"><head><meta charset="utf-8"><style>body{margin:0;background:#888}#h{width:var(--w,1100px);padding:10px}</style></head><body><div id="h"></div>
+<script type="module">
+const q = new URLSearchParams(location.search);
+if (q.get('w')) document.body.style.setProperty('--w', q.get('w') + 'px');   // a szélesség a kártya előtt: ne rendeződjön át utólag
+await import(q.get('f') || '../../custom_components/cantabile/www/cantabile-card.js');
+const st = (eid, s, a = {}) => ({ entity_id: eid, state: s, attributes: { friendly_name: eid, supported_features: 0xFFFFF, volume_level: .3, ...a }, last_changed: '2026-12-15T10:00:00Z', last_updated: '2026-12-15T10:00:00Z', context: {} });
+const states = { 'media_player.nappali': st('media_player.nappali', 'idle'), 'media_player.halo': st('media_player.halo', 'idle') };
+// a kártya websocket-hívásai: csak annyi adat, hogy a lenyíló előlap (bemenet, hangszín, EQ, AUTO, PAIR) is kirajzolódjon
+const ws = {
+  'cantabile/info': { started: 0 },
+  'cantabile/controls': { inputs: ['Network', 'Bluetooth', 'Line In'], source: 'Network', tone: { fajta: 'wiim', bass: 2, treble: -1 }, min: -10, max: 10,
+    eq: { on: true, name: 'Flat', source: 'Network', bands: ['31', '63', '125', '250', '500', '1k', '2k', '4k', '8k', '16k'].map((n, i) => ({ n, v: 40 + i * 2 })), presets: ['Flat', 'Rock', 'Jazz'] },
+    loudness: null, bt: { name: 'WiiM Mini', devices: [{ name: 'Telefon', connected: true }, { name: 'Laptop', connected: false }] } },
+  'cantabile/eq/profiles': { own: { Saját: {} }, auto: { source: { radio: 'Rock' }, genre: {} }, sources: ['radio', 'nas', 'deezer'] },
+};
+const hass = { states, entities: {}, devices: {}, areas: {}, services: {}, user: { id: 'u', is_admin: true, name: 'Próba' }, language: 'hu', locale: { language: 'hu' },
+  themes: { darkMode: false }, config: { country: 'HU', time_zone: 'Europe/Budapest', unit_system: {} },
+  callWS: async (m) => ws[m.type] ?? {}, callService: async () => ({}), callApi: async () => ({}),
+  connection: { subscribeMessage: async () => () => {}, subscribeEvents: async () => () => {}, sendMessagePromise: async () => ({}) }, hassUrl: (p) => p, localize: (k) => k };
+const k = document.createElement('cantabile-card');
+k.setConfig({ speakers: [{ name: 'Nappali', entity: 'media_player.nappali' }, { name: 'Háló', entity: 'media_player.halo' }],
+  stations: [{ name: 'Petőfi', frequency: 94.8, url: 'http://x/a' }, { name: 'Bartók', frequency: 105.3, url: 'http://x/b' }], finish: q.get('finish') || 'silver' });
+document.getElementById('h').appendChild(k); k.hass = hass;
+window._k = k; window._hass = hass; window._kesz = true;
+</script></body></html>
