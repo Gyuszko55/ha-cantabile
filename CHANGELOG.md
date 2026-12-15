@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.9.4 – 2026-12-15
+
+- **Faster card load.** The parts needed less often are now separate files, loaded the first time they are used: the
+  cassette shelf (library, NET catalogue, lyrics, signal path / route matrix) in `cantabile-polc.js`, the TV page and
+  the card's TV window in `cantabile-tv.js`. The card itself is 518 KB instead of 750 KB; on the TV page only the card
+  and the TV part are loaded. Nothing changes in use or in the configuration (checked pixel by pixel and with a click
+  through every shelf tab).
+- **Card test bench:** `ellenoriz.js` also checks the lazy loading (no extra file at start, the shelf on the first EJECT,
+  the TV part with the first TV page); `osszevet.sh` takes the whole `www` folder of the earlier version.
+
 ## 2.9.3 – 2026-12-15
 
 - **Reduce motion.** With the device's *Reduce motion* accessibility setting the reels, scrolling titles, sliding
