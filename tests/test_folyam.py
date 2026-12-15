@@ -164,3 +164,13 @@ def test_tv_lejatszo_a_szakaszbol_mutat():
     assert sor.most == "b", "a sorozatlejátszó a szóló számtól léptet"
     lj._szakasz_valt(7)                                                   # ismeretlen szakasz: nem vált
     assert lj.media_title == "B"
+
+
+def test_tv_jelentes_elfogadja_a_folyam_sorszamat():
+    """2.10.0b1 élő hiba: a TV-oldal jelentésében a `flow` mezőt a séma elutasította (invalid_format)."""
+    from custom_components.cantabile import tv
+
+    sema = tv.ws_report._ws_schema
+    msg = sema({"id": 1, "type": "cantabile/tv/report", "tv": "media_player.cantabile_tv_proba", "state": "playing",
+                "position": 12.5, "duration": None, "src": "/api/cantabile/flow/x.mp3", "flow": 2})
+    assert msg["flow"] == 2

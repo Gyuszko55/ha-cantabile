@@ -951,6 +951,7 @@ def ws_subscribe(hass: HomeAssistant, conn: websocket_api.ActiveConnection, msg:
     vol.Optional("position"): vol.Any(None, vol.Coerce(float)), vol.Optional("duration"): vol.Any(None, vol.Coerce(float)),
     vol.Optional("src"): vol.Any(None, str), vol.Optional("error"): vol.Any(None, str),
     vol.Optional("track"): vol.Any(None, vol.Coerce(int)), vol.Optional("meta"): vol.Any(None, dict),
+    vol.Optional("flow"): vol.Any(None, vol.Coerce(int)),          # saját folyam: a szóló szám sorszáma (folyam.py)
 })
 @callback
 def ws_report(hass: HomeAssistant, conn: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
