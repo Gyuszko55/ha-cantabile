@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.9.3 – 2026-12-15
+
+- **Reduce motion.** With the device's *Reduce motion* accessibility setting the reels, scrolling titles, sliding
+  windows and the TV's drifting background stand still, blinking lamps light steadily, the lyrics jump instead of
+  gliding, and the dial pointer, cassette and lid jump into place. The VU, VFD and level meters keep moving.
+- **Front panels as variable sets.** The black front panel's colours are now one set of role-named CSS variables
+  (`--el-…`, e.g. `--el-felirat-halvany` for the dim labels); the dark-panel rules only use these. A new dark finish is a
+  new variable set and one line in `ELOLAPOK`. The black panel looks exactly as before (checked pixel by pixel).
+
 ## 2.9.2 – 2026-11-26
 
 - **What the radio broadcasts.** Most stations send the song now on air in their stream (ICY `StreamTitle`, e.g.

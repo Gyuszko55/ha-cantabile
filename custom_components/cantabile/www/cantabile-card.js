@@ -683,6 +683,11 @@ const KULCS = { speakers: "hangszorok", stations: "adok", name: "nev", short: "r
   media_folder: "nas", brand: "marka", hires_folder: "hires", upload_folder: "feltoltes", player_script: "szkript", display: "vu_kijelzo", vu_delay: "vu_kesleltetes_mp", finish: "felulet" };
 const VISSZA = Object.fromEntries(Object.entries(KULCS).map(([a, b]) => [b, a]));
 const ATKULCS = (o, t) => Array.isArray(o) ? o.map((x) => ATKULCS(x, t)) : o && typeof o === "object" ? Object.fromEntries(Object.entries(o).map(([k, v]) => [t[k] || k, ATKULCS(v, t)])) : o;
+// előlapok: név és hogy sötét-e (a sötétekre a :host([sotet]) szabályok vonatkoznak, színeiket a :host([elolap="…"]) változókészlet adja)
+const ELOLAPOK = { silver: { nev: "Ezüst (húzott alumínium)", sotet: false }, black: { nev: "Fekete (90-es évek)", sotet: true } };
+const ELOLAP = (f) => (ELOLAPOK[f] ? f : "silver");
+// a készülék „Mozgás csökkentése” beállítása (a CSS @media (prefers-reduced-motion) párja a JS-ben)
+const KEVES_MOZGAS = () => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 const KIJELZO_BE = { vu: "deprez", vfd: "fluor" }, KIJELZO_KI = { deprez: "vu", fluor: "vfd" };
 // a webrádió-kijelző időjárás-ikonjai (a weather-entitás állapota → mdi)
 const WIKON = { "clear-night": "mdi:weather-night", cloudy: "mdi:weather-cloudy", exceptional: "mdi:alert-circle-outline", fog: "mdi:weather-fog",
@@ -840,8 +845,10 @@ class CantabileCard extends HTMLElement {
     });
     this._autoMod = !this._hass && (config.hangszorok || []).some((h) => h?.automod);
     if (config.magno?.vu_kijelzo in KIJELZO_BE) config.magno.vu_kijelzo = KIJELZO_BE[config.magno.vu_kijelzo];
-    // előlap: ezüst (alap) vagy fekete húzott felület (90-es évek)
-    this.toggleAttribute("fekete", config.felulet === "black");
+    // előlap: ezüst (alap) vagy fekete húzott felület (90-es évek) – lásd ELOLAPOK
+    const elolap = ELOLAP(config.felulet);
+    this.setAttribute("elolap", elolap);
+    this.toggleAttribute("sotet", ELOLAPOK[elolap].sotet);
     this.toggleAttribute("webkij", config.radio_display === "web");   // webrádió-kijelző a skála helyén
     if (!Array.isArray(config.hangszorok) || !config.hangszorok.length) throw new Error(T("Adj meg legalább egy hangszórót (speakers)."));
     // frekvencia nélküli (csak internetes) adók: a skálán egyenletesen elosztva, a gombon WEB felirattal
@@ -1900,8 +1907,8 @@ class CantabileCard extends HTMLElement {
         .jlab .uzgomb { margin-left: auto; }
         :host([keskeny]) .jsor { flex-direction: column; }
         :host([keskeny]) .jnyil { transform: rotate(90deg); margin: 2px auto; }
-        :host([fekete]) .tvg svg, :host([fekete]) .infog svg { fill: #9a9ea5; }
-        :host([fekete]) .tvg:active, :host([fekete]) .tvg.be, :host([fekete]) .infog:active, :host([fekete]) .infog.be { background: rgba(255,255,255,.1); }
+        :host([sotet]) .tvg svg, :host([sotet]) .infog svg { fill: var(--el-felirat-halvany); }
+        :host([sotet]) .tvg:active, :host([sotet]) .tvg.be, :host([sotet]) .infog:active, :host([sotet]) .infog.be { background: rgba(255,255,255,.1); }
 
         /* beállítások (űrlap) */
         .beall { position: absolute; inset: 6px 12px; z-index: 8; border-radius: 6px; display: flex; flex-direction: column;
@@ -2344,18 +2351,18 @@ class CantabileCard extends HTMLElement {
           color: #2b2e33; text-decoration: none; font-weight: 700; font-size: calc(11px * var(--bk, 1)); letter-spacing: .06em; }
         .fbtpar { margin-left: 4px; padding: 2px 8px; border-radius: 3px; border: 1px solid #7c8189; background: linear-gradient(180deg, #fafbfc, #d5d8dc); cursor: pointer;
           color: #2b2e33; font: 700 calc(10px * var(--bk, 1))/1.3 "Cantabile Sans", Arial, sans-serif; letter-spacing: .08em; }
-        :host([fekete]) .fbtpar { background: linear-gradient(180deg, #34373c, #1c1e21); color: #e8eaed; border-color: #000; }
+        :host([sotet]) .fbtpar { background: var(--el-gomb-lenyomva); color: var(--el-felirat-vilagos); border-color: var(--el-perem); }
         .fbtism { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font: 600 calc(12px * var(--bk, 1))/1.3 "Cantabile Sans", Arial, sans-serif; color: #4a4e55; }
         .fbtism small { text-align: left; margin-right: 4px; }
         .fbtism .ok { color: #1d7a3a; }
         .fbtfoglalt { padding: 7px 10px; border-radius: 3px; border-left: 3px solid #c98a00; background: rgba(255,176,32,.14);
           font: 500 calc(12px * var(--bk, 1))/1.4 "Cantabile Sans", Arial, sans-serif; color: #5a3d00; }
-        :host([fekete]) .fbtfoglalt { color: #ffd892; background: rgba(255,176,32,.1); }
+        :host([sotet]) .fbtfoglalt { color: var(--el-figyelmeztet); background: rgba(255,176,32,.1); }
         .fbtmas { text-align: left; flex-basis: auto; font-size: calc(11.5px * var(--bk, 1)); }
-        :host([fekete]) .fbtlep { color: #d5d8dc; } :host([fekete]) .fbtlep b { color: #fff; }
-        :host([fekete]) .fbtall { color: #ffb547; } :host([fekete]) .fbtall.ok, :host([fekete]) .fbtism .ok { color: #6fdc8c; }
-        :host([fekete]) .fbtism { color: #9a9ea5; }
-        :host([fekete]) .fbtnyit { background: linear-gradient(180deg, #34373c, #1c1e21); color: #e8eaed; border-color: #000; }
+        :host([sotet]) .fbtlep { color: var(--el-panelszoveg); } :host([sotet]) .fbtlep b { color: var(--el-panelszoveg-eros); }
+        :host([sotet]) .fbtall { color: var(--el-figyelmeztet-eros); } :host([sotet]) .fbtall.ok, :host([sotet]) .fbtism .ok { color: var(--el-rendben); }
+        :host([sotet]) .fbtism { color: var(--el-felirat-halvany); }
+        :host([sotet]) .fbtnyit { background: var(--el-gomb-lenyomva); color: var(--el-felirat-vilagos); border-color: var(--el-perem); }
         .fedel.autolap .fafej { padding-right: 64px; }
         .fafej { display: flex; align-items: center; gap: 10px; font: 500 calc(11px * var(--bk, 1))/1.3 "Cantabile Sans", Arial, sans-serif; color: #4a4e55; }
         .fedel .fafej .bill { flex: none; height: 30px; min-width: 56px; max-width: 80px; padding: 10px 6px 3px; }
@@ -2366,25 +2373,25 @@ class CantabileCard extends HTMLElement {
           font: 600 calc(11px * var(--bk, 1))/1.2 "Cantabile Sans", Arial, sans-serif; color: #2b2e33; }
         .fasor span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .fauto { flex: none; width: 130px; border: 1px solid #7c8189; border-radius: 3px; background: #f3f4f6; color: #2b2e33; padding: 2px 4px; font: 500 calc(11px * var(--bk, 1))/1.2 "Cantabile Sans", Arial, sans-serif; }
-        :host([fekete]) .fful { color: #9a9ea5; background: rgba(255,255,255,.04); }
-        :host([fekete]) .fful.akt { color: #e8eaed; background: rgba(255,255,255,.14); }
-        :host([fekete]) .ftolok { background: rgba(0,0,0,.25); }
-        :host([fekete]) .ffog { background: linear-gradient(180deg, #4a4d52, #1c1e21); box-shadow: 0 2px 3px rgba(0,0,0,.6), 0 0 0 1px #000; }
-        :host([fekete]) .fnull { background: rgba(255,255,255,.2); }
-        :host([fekete]) .fafej, :host([fekete]) .fasor { color: #c9ccd1; }
-        :host([fekete]) .fasor { border-color: rgba(255,255,255,.08); }
-        :host([fekete]) .fauto { background: #1c1e21; color: #e8eaed; border-color: #000; }
+        :host([sotet]) .fful { color: var(--el-felirat-halvany); background: rgba(255,255,255,.04); }
+        :host([sotet]) .fful.akt { color: var(--el-felirat-vilagos); background: rgba(255,255,255,.14); }
+        :host([sotet]) .ftolok { background: rgba(0,0,0,.25); }
+        :host([sotet]) .ffog { background: var(--el-fogo); box-shadow: 0 2px 3px rgba(0,0,0,.6), 0 0 0 1px var(--el-perem); }
+        :host([sotet]) .fnull { background: rgba(255,255,255,.2); }
+        :host([sotet]) .fafej, :host([sotet]) .fasor { color: var(--el-felirat); }
+        :host([sotet]) .fasor { border-color: rgba(255,255,255,.08); }
+        :host([sotet]) .fauto { background: var(--el-mezo); color: var(--el-felirat-vilagos); border-color: var(--el-perem); }
         :host([keskeny]) .feq { flex-direction: column; align-items: center; gap: 10px; }
         :host([keskeny]) .ftolo { width: 22px; } :host([keskeny]) .fsin { width: 22px; height: 96px; }
         :host([keskeny]) .fakol { grid-template-columns: 1fr; }
         :host([keskeny]) .fafej span { font-size: calc(10px * var(--bk, 1)); }
-        :host([fekete]) .fedfog { background: linear-gradient(180deg, #0c0d0f, #1d1e21); color: #9a9ea5; box-shadow: inset 0 2px 3px rgba(0,0,0,.8); }
-        :host([fekete]) .fedel { color: #d5d8dc;
-          background: repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 1px, rgba(0,0,0,.08) 1px 2px, transparent 2px 3px), linear-gradient(180deg, #2a2c30, #17181b);
-          box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 0 0 1px #050506, 0 -6px 18px rgba(0,0,0,.5), 0 14px 26px rgba(0,0,0,.6); }
-        :host([fekete]) .fedel small, :host([fekete]) .fhang .tcim, :host([fekete]) .fhang .tsz, :host([fekete]) .fmeg { color: #9a9ea5; }
-        :host([fekete]) .fhang .tj { background: #9a9ea5; }
-        :host([fekete]) .fzar i { border-color: #000; background: linear-gradient(180deg, #34373c, #1c1e21); box-shadow: 0 4px 0 #08090a, 0 5px 5px rgba(0,0,0,.5); }
+        :host([sotet]) .fedfog { background: var(--el-mely-fogo); color: var(--el-felirat-halvany); box-shadow: inset 0 2px 3px rgba(0,0,0,.8); }
+        :host([sotet]) .fedel { color: var(--el-panelszoveg);
+          background: var(--el-fedel);
+          box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 0 0 1px var(--el-perem-mely), 0 -6px 18px rgba(0,0,0,.5), 0 14px 26px rgba(0,0,0,.6); }
+        :host([sotet]) .fedel small, :host([sotet]) .fhang .tcim, :host([sotet]) .fhang .tsz, :host([sotet]) .fmeg { color: var(--el-felirat-halvany); }
+        :host([sotet]) .fhang .tj { background: var(--el-felirat-halvany); }
+        :host([sotet]) .fzar i { border-color: var(--el-perem); background: var(--el-gomb-lenyomva); box-shadow: 0 4px 0 var(--el-gomb-arnyek), 0 5px 5px rgba(0,0,0,.5); }
         :host([keskeny]) .fedel { left: 6px; right: 6px; padding: 14px 10px 12px; gap: 10px 14px; }
         :host([keskeny]) .fbem { flex-basis: 100%; }
         :host([keskeny]) .fbill { justify-content: center; }
@@ -2411,57 +2418,105 @@ class CantabileCard extends HTMLElement {
         @keyframes uzfogy { from { transform: scaleX(1); } to { transform: scaleX(0); } }
         @keyframes uzpislog { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
         :host([keskeny]) .uzszoveg { font-size: calc(13.5px * var(--bk, 1)); }
-        /* fekete előlap (finish: black): a 90-es évek fekete, finoman húzott alumínium előlapja – világos feliratok, sötét gombok és tárcsák;
-           a kijelzők, a kazetta és a lámpák színe nem változik */
-        :host([fekete]) .elo {
-          /* húzott fekete: vízszintes, nagyon sűrű és halvány hajszálvonalak (1–2 px-es periódus, egy szabálytalanabb réteggel), mélyfekete alap */
-          background:
-            repeating-linear-gradient(180deg, rgba(255,255,255,.022) 0 1px, transparent 1px 2px),
+        /* sötét előlapok: a szabályok csak szerepnevű változókat (--el-…) használnak, a színeket az előlap változókészlete adja.
+           Új sötét előlap = egy újabb változókészlet (:host([elolap="…"])) és egy sor az ELOLAPOK-ban; az ezüst az alap CSS.
+           A fehér fények és a fekete árnyékok (rgba) minden előlapon közösek; a kijelzők, a kazetta és a lámpák színe nem változik. */
+        /* fekete előlap (finish: black): a 90-es évek fekete, finoman húzott alumínium előlapja – világos feliratok, sötét gombok és tárcsák */
+        :host([elolap="black"]) {
+          --el-felirat-halvany: #9a9ea5;
+          --el-felirat: #c9ccd1;
+          --el-felirat-vilagos: #e8eaed;
+          --el-felirat-kiemelt: #e4e6ea;
+          --el-marka: #eceef1;
+          --el-gombfelirat: #dfe2e6;
+          --el-felirat-kicsi: #8d9198;
+          --el-panelszoveg: #d5d8dc;
+          --el-panelszoveg-eros: #fff;
+          --el-figyelmeztet: #ffd892;
+          --el-figyelmeztet-eros: #ffb547;
+          --el-rendben: #6fdc8c;
+          --el-perem: #000;
+          --el-perem-mely: #050506;
+          --el-gomb-arnyek: #08090a;
+          --el-kijelzo-perem: #0b0c0d;
+          --el-mezo: #1c1e21;
+          --el-recezes-fent: #3a3d42;
+          --el-recezes-lent: #0e0f11;
+          --el-vonal: #6b6f76;
+          --el-lampa-ki: #44474d;
+          --el-keret: #5a5e65;
+          --el-elolap: repeating-linear-gradient(180deg, rgba(255,255,255,.022) 0 1px, transparent 1px 2px),
             repeating-linear-gradient(180deg, transparent 0 2px, rgba(0,0,0,.28) 2px 3px, transparent 3px 5px, rgba(255,255,255,.012) 5px 6px, transparent 6px 7px),
             linear-gradient(90deg, rgba(255,255,255,.015), transparent 30%, rgba(255,255,255,.025) 60%, transparent),
             linear-gradient(180deg, #161719, #0d0e0f 55%, #09090a);
-          box-shadow: inset 0 1px 0 rgba(255,255,255,.14), inset 0 -2px 0 rgba(0,0,0,.6), 0 0 0 1px #050506; }
-        :host([fekete]) .fej, :host([fekete]) .fej .tipus { color: #c9ccd1; text-shadow: none; }
-        :host([fekete]) .fej .marka { color: #eceef1; text-shadow: 0 1px 0 rgba(0,0,0,.8); }
-        :host([fekete]) .fej .hszfej, :host([fekete]) .hcim span, :host([fekete]) .tnevek button, :host([fekete]) .mjobb .mfelirat { color: #9a9ea5; }
-        :host([fekete]) .giro small, :host([fekete]) .toloo small, :host([fekete]) .valaszto .fhsz { color: #8d9198; }
-        :host([fekete]) .bsz, :host([fekete]) .hcim, :host([fekete]) .valaszto small, :host([fekete]) .og small, :host([fekete]) .be .tap .stereo,
-        :host([fekete]) .valaszto .fhsz.akt, :host([fekete]) .mjobb .mfelirat b, :host([fekete]) .elo:not(.magno) .vr, :host([fekete]) .magno .vm { color: #e4e6ea; }
-        :host([fekete]) .forgo.bton .fhsz.akt, :host([fekete]) .bton .thsz .tnevek button.akt { color: #9a9ea5; }
-        :host([fekete]) .bj { background: #9a9ea5; }
-        :host([fekete]) .valaszto .vvonal polyline { stroke: #6b6f76; }
-        :host([fekete]) .valaszto .flamp:not(.akt) { background: #44474d; box-shadow: inset 0 1px 1px rgba(0,0,0,.7); }
+          --el-fedel: repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 1px, rgba(0,0,0,.08) 1px 2px, transparent 2px 3px), linear-gradient(180deg, #2a2c30, #17181b);
+          --el-gomb: linear-gradient(180deg, #45484e, #2a2c30 55%, #1d1f22);
+          --el-gomb-lenyomva: linear-gradient(180deg, #34373c, #1c1e21);
+          --el-billentyu: linear-gradient(180deg, #3e4146 0%, #26282c 55%, #18191c 100%);
+          --el-fogo: linear-gradient(180deg, #4a4d52, #1c1e21);
+          --el-tolofogo: linear-gradient(180deg, #4a4d52, #222427 45%, #3a3d42 55%, #17181b);
+          --el-mely-fogo: linear-gradient(180deg, #0c0d0f, #1d1e21);
+          --el-mely-sor: linear-gradient(180deg, #0c0d0f, #1a1b1e);
+          --el-krom: linear-gradient(90deg, #050506, #3a3d42 35%, #16171a 55%, #44474c 75%, #050506);
+          --el-sapka: conic-gradient(from 20deg, #4a4d53, #1f2124 12%, #44474c 25%, #1b1d20 38%, #4d5056 50%, #1d1f22 62%, #45484d 75%, #1c1e21 88%, #4a4d53);
+        }
+        :host([sotet]) .elo {
+          /* húzott fekete: vízszintes, nagyon sűrű és halvány hajszálvonalak (1–2 px-es periódus, egy szabálytalanabb réteggel), mélyfekete alap */
+          background:
+            var(--el-elolap);
+          box-shadow: inset 0 1px 0 rgba(255,255,255,.14), inset 0 -2px 0 rgba(0,0,0,.6), 0 0 0 1px var(--el-perem-mely); }
+        :host([sotet]) .fej, :host([sotet]) .fej .tipus { color: var(--el-felirat); text-shadow: none; }
+        :host([sotet]) .fej .marka { color: var(--el-marka); text-shadow: 0 1px 0 rgba(0,0,0,.8); }
+        :host([sotet]) .fej .hszfej, :host([sotet]) .hcim span, :host([sotet]) .tnevek button, :host([sotet]) .mjobb .mfelirat { color: var(--el-felirat-halvany); }
+        :host([sotet]) .giro small, :host([sotet]) .toloo small, :host([sotet]) .valaszto .fhsz { color: var(--el-felirat-kicsi); }
+        :host([sotet]) .bsz, :host([sotet]) .hcim, :host([sotet]) .valaszto small, :host([sotet]) .og small, :host([sotet]) .be .tap .stereo,
+        :host([sotet]) .valaszto .fhsz.akt, :host([sotet]) .mjobb .mfelirat b, :host([sotet]) .elo:not(.magno) .vr, :host([sotet]) .magno .vm { color: var(--el-felirat-kiemelt); }
+        :host([sotet]) .forgo.bton .fhsz.akt, :host([sotet]) .bton .thsz .tnevek button.akt { color: var(--el-felirat-halvany); }
+        :host([sotet]) .bj { background: var(--el-felirat-halvany); }
+        :host([sotet]) .valaszto .vvonal polyline { stroke: var(--el-vonal); }
+        :host([sotet]) .valaszto .flamp:not(.akt) { background: var(--el-lampa-ki); box-shadow: inset 0 1px 1px rgba(0,0,0,.7); }
         /* a kazettaajtó két széle és a kijelzők pereme is fekete (az ezüst krómléc és a fehér él helyett) */
-        :host([fekete]) .ajto .krom { background: linear-gradient(90deg, #050506, #3a3d42 35%, #16171a 55%, #44474c 75%, #050506); box-shadow: 0 0 2px rgba(0,0,0,.9); }
-        :host([fekete]) .ablak { box-shadow: inset 0 0 0 1px #000, inset 0 6px 14px rgba(0,0,0,.9), 0 1px 0 rgba(255,255,255,.07), 0 0 0 2px #050506; }
-        :host([fekete]) .vfd { box-shadow: inset 0 0 0 2px #0b0c0d, inset 0 0 18px rgba(0,0,0,.95), 0 1px 0 rgba(255,255,255,.07), 0 0 0 1px #000; }
-        :host([fekete]) .skala { box-shadow: inset 0 2px 6px rgba(0,0,0,.9), 0 1px 0 rgba(255,255,255,.08), 0 0 0 2px #000; }
-        :host([fekete]) .nincsado { border-color: #5a5e65; color: #9a9ea5; }
+        :host([sotet]) .ajto .krom { background: var(--el-krom); box-shadow: 0 0 2px rgba(0,0,0,.9); }
+        :host([sotet]) .ablak { box-shadow: inset 0 0 0 1px var(--el-perem), inset 0 6px 14px rgba(0,0,0,.9), 0 1px 0 rgba(255,255,255,.07), 0 0 0 2px var(--el-perem-mely); }
+        :host([sotet]) .vfd { box-shadow: inset 0 0 0 2px var(--el-kijelzo-perem), inset 0 0 18px rgba(0,0,0,.95), 0 1px 0 rgba(255,255,255,.07), 0 0 0 1px var(--el-perem); }
+        :host([sotet]) .skala { box-shadow: inset 0 2px 6px rgba(0,0,0,.9), 0 1px 0 rgba(255,255,255,.08), 0 0 0 2px var(--el-perem); }
+        :host([sotet]) .nincsado { border-color: var(--el-keret); color: var(--el-felirat-halvany); }
         /* nyomógombok: fekete, enyhén domború billentyűk világos felirattal */
-        :host([fekete]) .bill, :host([fekete]) .sleep, :host([fekete]) .fgomb, :host([fekete]) .power, :host([fekete]) .ogomb, :host([fekete]) .hsz {
-          color: #dfe2e6; border-color: #050506; background: linear-gradient(180deg, #45484e, #2a2c30 55%, #1d1f22); }
-        :host([fekete]) .bill { box-shadow: 0 5px 0 #08090a, 0 6px 6px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.12); }
-        :host([fekete]) .sleep, :host([fekete]) .fgomb, :host([fekete]) .ogomb { box-shadow: 0 2px 0 #08090a, inset 0 1px 0 rgba(255,255,255,.12); }
-        :host([fekete]) .power { box-shadow: 0 3px 0 #08090a, inset 0 1px 0 rgba(255,255,255,.12); }
-        :host([fekete]) .hsz { border-right-color: #0b0c0d; }
-        :host([fekete]) .ogomb .oszam { color: #dfe2e6; }
-        :host([fekete]) .mbill { background: linear-gradient(180deg, #3e4146 0%, #26282c 55%, #18191c 100%);
-          box-shadow: 0 0 0 1px #050506, 0 3px 0 #08090a, 0 4px 5px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.12); }
-        :host([fekete]) .mg small { color: #c9ccd1; } :host([fekete]) .mg small svg { fill: #c9ccd1; }
-        :host([fekete]) .msor { background: linear-gradient(180deg, #0c0d0f, #1a1b1e); box-shadow: inset 0 2px 4px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.08); }
-        :host([fekete]) .bill small { color: #9a9ea5; }
-        :host([fekete]) .mg.akt .mbill, :host([fekete]) .mg:active .mbill, :host([fekete]) .mg.lenyomva .mbill { box-shadow: 0 0 0 1px #050506, 0 1px 2px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.1); }
-        :host([fekete]) .bill.akt, :host([fekete]) .bill:active { box-shadow: 0 1px 0 #08090a, 0 2px 3px rgba(0,0,0,.5); background: linear-gradient(180deg, #34373c, #1c1e21); }
-        :host([fekete]) .sleep:active, :host([fekete]) .fgomb:active, :host([fekete]) .ogomb:active { box-shadow: 0 1px 0 #08090a; }
+        :host([sotet]) .bill, :host([sotet]) .sleep, :host([sotet]) .fgomb, :host([sotet]) .power, :host([sotet]) .ogomb, :host([sotet]) .hsz {
+          color: var(--el-gombfelirat); border-color: var(--el-perem-mely); background: var(--el-gomb); }
+        :host([sotet]) .bill { box-shadow: 0 5px 0 var(--el-gomb-arnyek), 0 6px 6px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.12); }
+        :host([sotet]) .sleep, :host([sotet]) .fgomb, :host([sotet]) .ogomb { box-shadow: 0 2px 0 var(--el-gomb-arnyek), inset 0 1px 0 rgba(255,255,255,.12); }
+        :host([sotet]) .power { box-shadow: 0 3px 0 var(--el-gomb-arnyek), inset 0 1px 0 rgba(255,255,255,.12); }
+        :host([sotet]) .hsz { border-right-color: var(--el-kijelzo-perem); }
+        :host([sotet]) .ogomb .oszam { color: var(--el-gombfelirat); }
+        :host([sotet]) .mbill { background: var(--el-billentyu);
+          box-shadow: 0 0 0 1px var(--el-perem-mely), 0 3px 0 var(--el-gomb-arnyek), 0 4px 5px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.12); }
+        :host([sotet]) .mg small { color: var(--el-felirat); } :host([sotet]) .mg small svg { fill: var(--el-felirat); }
+        :host([sotet]) .msor { background: var(--el-mely-sor); box-shadow: inset 0 2px 4px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.08); }
+        :host([sotet]) .bill small { color: var(--el-felirat-halvany); }
+        :host([sotet]) .mg.akt .mbill, :host([sotet]) .mg:active .mbill, :host([sotet]) .mg.lenyomva .mbill { box-shadow: 0 0 0 1px var(--el-perem-mely), 0 1px 2px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.1); }
+        :host([sotet]) .bill.akt, :host([sotet]) .bill:active { box-shadow: 0 1px 0 var(--el-gomb-arnyek), 0 2px 3px rgba(0,0,0,.5); background: var(--el-gomb-lenyomva); }
+        :host([sotet]) .sleep:active, :host([sotet]) .fgomb:active, :host([sotet]) .ogomb:active { box-shadow: 0 1px 0 var(--el-gomb-arnyek); }
         /* tárcsák: fekete recézés, sötét eloxált sapka, fehér jelölő */
-        :host([fekete]) .gomb, :host([fekete]) .kgomb { background: repeating-conic-gradient(#3a3d42 0 2.5deg, #0e0f11 2.5deg 5deg); box-shadow: 0 6px 12px rgba(0,0,0,.6), 0 0 0 2px #000; }
-        :host([fekete]) .vgomb { background: repeating-conic-gradient(#3a3d42 0 5deg, #0e0f11 5deg 10deg); box-shadow: 0 4px 8px rgba(0,0,0,.6), 0 0 0 1.5px #000; }
-        :host([fekete]) .sapka, :host([fekete]) .vsapka, :host([fekete]) .ksapka {
-          background: conic-gradient(from 20deg, #4a4d53, #1f2124 12%, #44474c 25%, #1b1d20 38%, #4d5056 50%, #1d1f22 62%, #45484d 75%, #1c1e21 88%, #4a4d53);
+        :host([sotet]) .gomb, :host([sotet]) .kgomb { background: repeating-conic-gradient(var(--el-recezes-fent) 0 2.5deg, var(--el-recezes-lent) 2.5deg 5deg); box-shadow: 0 6px 12px rgba(0,0,0,.6), 0 0 0 2px var(--el-perem); }
+        :host([sotet]) .vgomb { background: repeating-conic-gradient(var(--el-recezes-fent) 0 5deg, var(--el-recezes-lent) 5deg 10deg); box-shadow: 0 4px 8px rgba(0,0,0,.6), 0 0 0 1.5px var(--el-perem); }
+        :host([sotet]) .sapka, :host([sotet]) .vsapka, :host([sotet]) .ksapka {
+          background: var(--el-sapka);
           box-shadow: inset 0 2px 2px rgba(255,255,255,.18), inset 0 -3px 5px rgba(0,0,0,.6); }
-        :host([fekete]) .sapka::after, :host([fekete]) .vsapka::after, :host([fekete]) .ksapka::after { background: #e8eaed; }
-        :host([fekete]) .tfog { background: linear-gradient(180deg, #4a4d52, #222427 45%, #3a3d42 55%, #17181b); box-shadow: 0 0 0 1px #000, 0 2px 3px rgba(0,0,0,.6); }
-        :host([fekete]) .tfog::after { background: #c9ccd1; }
+        :host([sotet]) .sapka::after, :host([sotet]) .vsapka::after, :host([sotet]) .ksapka::after { background: var(--el-felirat-vilagos); }
+        :host([sotet]) .tfog { background: var(--el-tolofogo); box-shadow: 0 0 0 1px var(--el-perem), 0 2px 3px rgba(0,0,0,.6); }
+        :host([sotet]) .tfog::after { background: var(--el-felirat); }
+        /* csökkentett mozgás (a készülék „Mozgás csökkentése” beállítása): ami magától mozog, megáll – orsók, futó és görgetett
+           feliratok, beúszó ablakok; a villogó jelzők folyamatosan világítanak; a nagy elmozdulások (skálamutató, kazetta, fedél)
+           azonnal a helyükre ugranak. A mérők (VU, VFD, jelszint, a fedél visszaszámlálója) maradnak: azok adatot mutatnak. */
+        @media (prefers-reduced-motion: reduce) {
+          .orso, .fut .orso, .gyors .orso { animation: none; }
+          .tul > .gord, .winfo span.fut { animation: none; }
+          .jablak-szol .jnyil line { animation: none; }
+          .bill.ment .led, .bill.adoures.ment .plusz, .uzfej i { animation: none; }
+          .polc.konyv, .echip i { animation: none; }
+          .mutato, .kaz, .fedel, .uzablak, .uzablak.zar, .ctk-hang { transition-property: opacity; }
+        }
       </style>
       <ha-card>
         <div class="elo" id="elo">
@@ -4128,7 +4183,7 @@ class CantabileCard extends HTMLElement {
   // az adólista mentése a ⚙ mentésével (ugyanazokra a vezérlőpultokra), a beállítások ablaka nélkül
   _adokMent(adok, kesz, gomb = null) {
     const c = this._config;
-    this._szerk = JSON.parse(JSON.stringify({ marka: c.marka || "Cantabile", deezer: c.deezer !== false, felulet: c.felulet === "black" ? "black" : "silver",
+    this._szerk = JSON.parse(JSON.stringify({ marka: c.marka || "Cantabile", deezer: c.deezer !== false, felulet: ELOLAP(c.felulet),
       radio_display: c.radio_display === "web" ? "web" : "scale", weather: c.weather || "",
       hangszorok: c.hangszorok.map(({ automod, ...h }) => h), adok, magno: c.magno || {} }));
     return this._beallMent({ kesz, gomb });
@@ -4154,7 +4209,7 @@ class CantabileCard extends HTMLElement {
 
   _beallNyit() {
     const c = this._config;
-    this._szerk = JSON.parse(JSON.stringify({ marka: c.marka || "Cantabile", deezer: c.deezer !== false, felulet: c.felulet === "black" ? "black" : "silver",
+    this._szerk = JSON.parse(JSON.stringify({ marka: c.marka || "Cantabile", deezer: c.deezer !== false, felulet: ELOLAP(c.felulet),
       radio_display: c.radio_display === "web" ? "web" : "scale", weather: c.weather || "",
       hangszorok: c.hangszorok.map(({ automod, ...h }) => h),
       adok: c.adok.map(({ virt, ...a }) => (virt ? { ...a, frekvencia: "" } : a)), magno: c.magno || {} }));
@@ -4220,7 +4275,7 @@ class CantabileCard extends HTMLElement {
         <div class="bhiba">${ESC(uzenet)}</div>
         <section class="bresz"><h3>${T("Általános")}</h3>
           <div class="bsor ket"><label>${T("Márkanév")}</label>${be("_", 0, "marka", sz.marka)}</div>
-          <div class="bsor ket"><label>${T("Előlap")}</label><select data-l="_" data-i="0" data-m="felulet"><option value="silver" ${sz.felulet !== "black" ? "selected" : ""}>${T("Ezüst (húzott alumínium)")}</option><option value="black" ${sz.felulet === "black" ? "selected" : ""}>${T("Fekete (90-es évek)")}</option></select></div>
+          <div class="bsor ket"><label>${T("Előlap")}</label><select data-l="_" data-i="0" data-m="felulet">${Object.entries(ELOLAPOK).map(([k, e]) => `<option value="${k}" ${ELOLAP(sz.felulet) === k ? "selected" : ""}>${T(e.nev)}</option>`).join("")}</select></div>
           <div class="bsor ket"><label>${T("Rádió kijelző")}</label><select data-l="_" data-i="0" data-m="radio_display"><option value="scale" ${sz.radio_display !== "web" ? "selected" : ""}>${T("Hangolóskála (Marantz-ablak)")}</option><option value="web" ${sz.radio_display === "web" ? "selected" : ""}>${T("Webrádió-kijelző (óra, borító, jelszint)")}</option></select></div>
           <div class="bsor ket"><label>${T("Időjárás a kijelzőn")}</label><select data-l="_" data-i="0" data-m="weather"><option value="">${T("(nincs)")}</option>${Object.keys(this._hass?.states || {}).filter((e) => e.startsWith("weather.")).sort().map((e) => `<option value="${e}" ${e === sz.weather ? "selected" : ""}>${ESC(this._hass.states[e].attributes?.friendly_name || e)} (${e.slice(8)})</option>`).join("")}</select></div>
           ${sz.hangszorok.some((h) => h.mod === "sonos") ? `<div class="bsor ket"><label>${T("DEEZER fül")}</label><select data-l="_" data-i="0" data-m="deezer"><option value="1" ${sz.deezer !== false ? "selected" : ""}>${T("Látszik (a Sonos appban bekötött Deezer-fiókkal szól)")}</option><option value="0" ${sz.deezer === false ? "selected" : ""}>${T("Rejtve (nincs Deezer)")}</option></select></div>` : ""}
@@ -4339,7 +4394,7 @@ class CantabileCard extends HTMLElement {
     const uj = { marka: String(sz.marka || "").trim() || "Cantabile", hangszorok: hsz, magno,
       adok: adok.map((a) => { const o = { nev: a.nev, url: a.url }; if (Number.isFinite(a.frekvencia)) o.frekvencia = a.frekvencia; if (a.rovid) o.rovid = a.rovid; if (String(a.logo || "").trim()) o.logo = String(a.logo).trim(); return o; }) };
     if (sz.deezer === false) uj.deezer = false;
-    if (sz.felulet === "black") uj.felulet = "black";
+    if (ELOLAP(sz.felulet) !== "silver") uj.felulet = ELOLAP(sz.felulet);
     if (sz.radio_display === "web") uj.radio_display = "web";
     if (sz.weather) uj.weather = sz.weather;
     try {
@@ -4968,7 +5023,7 @@ class CantabileCard extends HTMLElement {
     const el = i >= 0 ? l.children[i] : null;
     if (!el) return;
     el.classList.add("most");
-    if (Date.now() - dl.kezi > 4000) l.scrollTo({ top: el.offsetTop - l.clientHeight / 2 + el.clientHeight / 2, behavior: "smooth" });
+    if (Date.now() - dl.kezi > 4000) l.scrollTo({ top: el.offsetTop - l.clientHeight / 2 + el.clientHeight / 2, behavior: KEVES_MOZGAS() ? "auto" : "smooth" });
   }
 
   // időzítés nélküli szöveg: a szám helye szerint (eleje ~6 %, vége ~92 % – a bevezető és a lecsengés szöveg nélkül)
@@ -8559,12 +8614,12 @@ class CantabileCardEditor extends HTMLElement {
     this._f.schema = [
       { name: "speakers", selector: { entity: { multiple: true, filter: { domain: "media_player" } } } },
       { name: "brand", selector: { text: {} } },
-      { name: "finish", selector: { select: { mode: "dropdown", options: [{ value: "silver", label: T("Ezüst (húzott alumínium)") }, { value: "black", label: T("Fekete (90-es évek)") }] } } },
+      { name: "finish", selector: { select: { mode: "dropdown", options: Object.entries(ELOLAPOK).map(([value, e]) => ({ value, label: T(e.nev) })) } } },
       { name: "display", selector: { select: { mode: "dropdown", options: [{ value: "vu", label: T("Deprez-műszer (mutatós VU)") }, { value: "vfd", label: T("Fluoreszcens kijelző (VFD)") }] } } },
       { name: "media_folder", selector: { text: {} } },
       { name: "fm_band", selector: { select: { mode: "dropdown", options: [{ value: "auto", label: T("Az ország szerint") }, { value: "std", label: "87,5–108 MHz" }, { value: "jp", label: T("Japán (76–95 MHz)") }] } } },
     ];
-    this._f.data = this._adat = { speakers: (b.hangszorok || []).map((h) => h?.entity).filter(Boolean), brand: b.marka || "", finish: b.felulet === "black" ? "black" : "silver",
+    this._f.data = this._adat = { speakers: (b.hangszorok || []).map((h) => h?.entity).filter(Boolean), brand: b.marka || "", finish: ELOLAP(b.felulet),
       display: KIJELZO_KI[kij] || kij || "vu", media_folder: b.magno?.nas || "", fm_band: b.fm_band === "japan" ? "jp" : b.fm_band || "auto" };
   }
 
@@ -8573,7 +8628,7 @@ class CantabileCardEditor extends HTMLElement {
     // a meglévő hangszóró beállítása (név, rövid név, mód) marad; az újak a lejátszó nevét kapják
     b.hangszorok = (v.speakers || []).map((e) => regi.get(e) || { nev: this._h.states[e]?.attributes?.friendly_name || e.split(".")[1], entity: e });
     if (v.brand) b.marka = v.brand; else delete b.marka;
-    if (v.finish === "black") b.felulet = "black"; else delete b.felulet;
+    if (ELOLAP(v.finish) !== "silver") b.felulet = ELOLAP(v.finish); else delete b.felulet;
     b.magno = { ...(b.magno || {}) };
     // a kijelző csak akkor kerül a beállításba, ha már benne volt, vagy nem az alap (VU)
     if (b.magno.vu_kijelzo || (v.display && v.display !== "vu")) b.magno.vu_kijelzo = KIJELZO_BE[v.display] || "deprez";
@@ -8834,6 +8889,11 @@ class CantabileTv extends HTMLElement {
       .dsz.uz p { display: none; } .dsz.uz .dszuz { display: block; }
       .dsz .dszuz span { display: inline-block; padding-left: 100%; animation: dszfut 22s linear infinite; }
       @keyframes dszfut { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+      /* csökkentett mozgás: a háttérkép nem úszik, a lemez nem forog, a feliratok nem futnak, a jelzők nem villognak */
+      @media (prefers-reduced-motion: reduce) {
+        .hat, .alt .lem, .bor.ures .lem, .cimke i, .elo2 .eloj, .dsz.lep p { animation: none; }
+        .dsz .dszuz { text-overflow: ellipsis; } .dsz .dszuz span { animation: none; padding-left: 0; display: inline; }
+      }
       .var { position: absolute; left: 0; right: 0; top: 250px; text-align: center; opacity: 0; transition: opacity .8s; pointer-events: none; }
       .ures2 .var { opacity: 1; }
       .var b { display: block; font: 400 110px/1 Michroma, "Cantabile Sans", Arial, sans-serif; letter-spacing: .04em; color: #f3ead8; }

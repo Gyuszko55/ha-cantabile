@@ -589,6 +589,9 @@ play, speaker, volume, gradually louder, sleep timer and a message if it didn't 
   (e.g. Deezer) can't be analysed – the meters switch to a realistic simulation.
 - Sonos decodes at most 48 kHz: with `hires_folder` set, Cantabile plays the 48 kHz copy of a hi-res album on Sonos
   automatically, and the original on other players.
+- **Reduce motion**: when the device asks for less motion (the *Reduce motion* / *Remove animations* accessibility
+  setting), the reels stand still, long titles don't scroll, lamps light steadily instead of blinking, and the dial
+  pointer, the cassette and the front panel jump into place. The meters keep moving – they show the signal.
 - File names containing `..` can't be played by Home Assistant's media source; Cantabile skips them.
 - **Speakers**: any `media_player` that can play media (Sonos, WiiM, Cast, DLNA, Music Assistant, Squeezebox…). `mode` is optional – Sonos is detected automatically; players without a play-media function can't be selected. A `short` name keeps the rotary selector tidy.
 - **Stations**: `frequency` is optional; internet-only stations are spread on the dial and show WEB.

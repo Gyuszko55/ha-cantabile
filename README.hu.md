@@ -585,6 +585,9 @@ szóljon, hangszóró, hangerő, fokozatos hangosodás, időzített kikapcsolás
   streameket (pl. Deezer) nem lehet elemezni – ilyenkor a mutatók élethű utánzatra váltanak.
 - A Sonos legfeljebb 48 kHz-et dekódol: ha a `hires` mappa be van állítva, a hi-res album 48 kHz-es másolata szól
   a Sonoson, a többi lejátszón az eredeti.
+- **Mozgás csökkentése**: ha a készüléken be van kapcsolva a *Mozgás csökkentése* / *Animációk eltávolítása*
+  kisegítő beállítás, az orsók állnak, a hosszú címek nem görögnek, a lámpák villogás helyett folyamatosan világítanak,
+  a skálamutató, a kazetta és a lenyíló előlap pedig azonnal a helyére ugrik. A mérők mozognak tovább – azok a jelet mutatják.
 - A `..`-ot tartalmazó fájlneveket a Home Assistant média-forrása nem játssza le; a Cantabile kihagyja őket.
 - **Hangszórók**: bármely `media_player`, ami tud médiát lejátszani (Sonos, WiiM, Cast, DLNA, Music Assistant, Squeezebox…). A `mode` elhagyható – a Sonost magától felismeri; a lejátszás-indítás nélküli lejátszók nem választhatók. A `short` rövid név a forgókapcsolóra.
 - **Adók**: a `frequency` elhagyható; a csak internetes adók a skálán elosztva, WEB felirattal.
