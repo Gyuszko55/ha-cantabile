@@ -1127,9 +1127,10 @@ class CantabileCard extends HTMLElement {
   }
 
   // melyik adó szól a hangszórón (-1: semmi vagy ismeretlen)
-  _adoIndex(hsz) {
+  // `alloIs`: a leállított hangszóró utolsó adóját is felismeri (a PLAY ezzel indítja újra a rádiót, 2.10.0b3)
+  _adoIndex(hsz, alloIs = false) {
     const s = this._allapot(hsz);
-    if (!SZOL(s)) return -1;
+    if (!s || (!alloIs && !SZOL(s))) return -1;
     const a = s.attributes, adok = this._config.adok;
     let i = a.media_content_id ? adok.findIndex((x) => x.url && CIM(a.media_content_id) === CIM(x.url)) : -1;
     // a WiiM és a Cast az adó URL-jét a címmezőbe írja, a tartalom-azonosító üres
@@ -4639,6 +4640,12 @@ class CantabileCard extends HTMLElement {
       }
       if (sz && sz.hova === hsz.entity && !SZOL(s)) { this._szunetAtvitel = null; return this._kazettaFolytat(sz, hsz); }
       if (SZOL(s) && this._adoIndex(hsz) < 0) return;
+      // nincs kazetta, a hangszóró áll, és utoljára egy felvett adó szólt rajta (pl. az alvásidőzítő állította le):
+      // a PLAY azt az adót indítja újra, nem a polcot nyitja (2.10.0b3)
+      if (!kaz && !SZOL(s) && !SZUNETEL(s)) {
+        const ai = this._adoIndex(hsz, true);
+        if (ai >= 0) return this._hangol(ai);
+      }
       if (kaz) return this._betolt(kaz);
       return this._polcNyit();
     }

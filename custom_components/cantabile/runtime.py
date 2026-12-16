@@ -383,6 +383,7 @@ class Cantabile:
             self.sleep[entity_id] = vege.isoformat()
             if sonos:
                 await self.hass.services.async_call("sonos", "set_sleep_timer", {"entity_id": entity_id, "sleep_time": int(minutes * 60)}, blocking=True)
+                self._lejarat(entity_id, vege)  # a Sonos maga áll le; a lejárt bejegyzést nekünk kell törölni
             else:
                 self._utemez(entity_id, vege)
         else:
@@ -401,6 +402,23 @@ class Cantabile:
                 self.sleep[e] = vege.isoformat()
                 if not sonos_e(self.hass, e):
                     self._utemez(e, vege)
+                else:
+                    self._lejarat(e, vege)
+
+    @callback
+    def _lejarat(self, entity_id: str, vege: datetime) -> None:
+        """Sonos-időzítő: a leállást a Sonos végzi; lejártakor a bejegyzés kikerül (eddig a következő beállításig
+        aktívnak látszott, 2.10.0b3)."""
+        iso = vege.isoformat()
+
+        @callback
+        def lejart(_now: Any) -> None:
+            self._alvas.pop(entity_id, None)
+            if self.sleep.get(entity_id) == iso:
+                self.sleep.pop(entity_id, None)
+                async_dispatcher_send(self.hass, SIGNAL_SLEEP)
+
+        self._alvas[entity_id] = async_call_later(self.hass, max(0.0, (vege - dt_util.utcnow()).total_seconds()) + 1, lejart)
 
     @callback
     def _utemez(self, entity_id: str, vege: datetime) -> None:

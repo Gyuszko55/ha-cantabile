@@ -2,6 +2,11 @@
 
 ## 2.10.0 – unreleased
 
+- **Fix (2.10.0b3):** PLAY restarts the radio on a stopped speaker. When the speaker had last played one of the card's
+  stations and was stopped (e.g. by the sleep timer), PLAY opened the cassette shelf instead (with no cassette loaded);
+  now it tunes that station again.
+- **Fix (2.10.0b3):** an expired Sonos sleep timer no longer shows as running. The Sonos stops by itself; Cantabile now
+  also removes the entry when it expires (until now it stayed until the next timer was set).
 - **Fix (2.10.0b2):** the card's message (a question with its buttons, e.g. *Which TV should show the mirror?*) now
   shows above the TV window. With two Cast TVs available, SEND TO TV asked which one – behind the TV window, so the
   mirror could not be sent.
