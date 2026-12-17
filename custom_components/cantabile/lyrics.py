@@ -202,6 +202,7 @@ def _eredmeny(adat: dict[str, Any] | None) -> dict[str, Any]:
         "plain": adat.get("plainLyrics") or None,
         "artist": adat.get("artistName"),
         "title": adat.get("trackName"),
+        "duration": adat.get("duration"),
         "lrclib_id": adat.get("id"),
     }
 

@@ -135,6 +135,34 @@ async def icy_cim(hass: HomeAssistant, url: str) -> str | None:
         return icy_szoveg(await v.content.readexactly(n)) if n else ""
 
 
+async def formatum_vizsgal(cim: str) -> dict[str, Any] | None:
+    """ffprobe: a forrás formátuma a kijelzőhöz (kodek, kHz, bit, kbps)."""
+    folyamat = await asyncio.create_subprocess_exec(
+        "ffprobe", "-v", "error", "-select_streams", "a:0",
+        "-show_entries", "stream=codec_name,sample_rate,bits_per_raw_sample,bits_per_sample,bit_rate:format=bit_rate",
+        "-of", "json", cim, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
+    )
+    try:
+        ki, _ = await asyncio.wait_for(folyamat.communicate(), 8)
+    except TimeoutError:
+        with contextlib.suppress(ProcessLookupError):
+            folyamat.kill()
+        return None
+    adat = json.loads(ki or b"{}")
+    st = (adat.get("streams") or [{}])[0]
+    if not st:
+        return None
+    bit = int(st.get("bits_per_raw_sample") or 0) or int(st.get("bits_per_sample") or 0) or None
+    br = int(st.get("bit_rate") or 0) or int((adat.get("format") or {}).get("bit_rate") or 0)
+    sr = int(st.get("sample_rate") or 0)
+    return {
+        "kodek": str(st.get("codec_name") or "").upper().replace("PCM_S16LE", "WAV").replace("PCM_S24LE", "WAV") or None,
+        "khz": round(sr / 1000, 1) if sr else None,
+        "bit": bit,
+        "kbps": round(br / 1000) if br else None,
+    }
+
+
 class Figyelo:
     """Egy lejátszó jelének elemzése; a feliratkozók osztoznak rajta."""
 
@@ -240,31 +268,7 @@ class Figyelo:
             h(uzenet)
 
     async def _vizsgal(self, cim: str) -> dict[str, Any] | None:
-        """ffprobe: a forrás formátuma a kijelzőhöz (kodek, kHz, bit, kbps)."""
-        folyamat = await asyncio.create_subprocess_exec(
-            "ffprobe", "-v", "error", "-select_streams", "a:0",
-            "-show_entries", "stream=codec_name,sample_rate,bits_per_raw_sample,bits_per_sample,bit_rate:format=bit_rate",
-            "-of", "json", cim, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
-        )
-        try:
-            ki, _ = await asyncio.wait_for(folyamat.communicate(), 8)
-        except TimeoutError:
-            with contextlib.suppress(ProcessLookupError):
-                folyamat.kill()
-            return None
-        adat = json.loads(ki or b"{}")
-        st = (adat.get("streams") or [{}])[0]
-        if not st:
-            return None
-        bit = int(st.get("bits_per_raw_sample") or 0) or int(st.get("bits_per_sample") or 0) or None
-        br = int(st.get("bit_rate") or 0) or int((adat.get("format") or {}).get("bit_rate") or 0)
-        sr = int(st.get("sample_rate") or 0)
-        return {
-            "kodek": str(st.get("codec_name") or "").upper().replace("PCM_S16LE", "WAV").replace("PCM_S24LE", "WAV") or None,
-            "khz": round(sr / 1000, 1) if sr else None,
-            "bit": bit,
-            "kbps": round(br / 1000) if br else None,
-        }
+        return await formatum_vizsgal(cim)
 
     async def _elemez(self, kulcs: tuple[str, str], poz: float) -> None:
         from .tv import ffmpeg_van

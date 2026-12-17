@@ -2,6 +2,12 @@
 
 ## 2.10.0 – unreleased
 
+- **Fix (2.10.0b4): radio on the TV page.** When a speaker's radio is mirrored to the TV, the page now shows the title
+  and the **artist** the station broadcasts (until now the station's name stood in the artist's place); the station's
+  name moves to the album line, and stands in the artist's place only when the station sends no artist.
+  **Lyrics** now show for radio too, when the station sends artist and title (synced lyrics follow the time since the
+  title changed); during ads, news or talk the lyrics line stays empty, with no *not found* message. The data row shows
+  the **stream's format** (e.g. MP3 · 44.1 kHz · 128 kbps; probed once an hour per station).
 - **Fix (2.10.0b3):** PLAY restarts the radio on a stopped speaker. When the speaker had last played one of the card's
   stations and was stopped (e.g. by the sleep timer), PLAY opened the cassette shelf instead (with no cassette loaded);
   now it tunes that station again.

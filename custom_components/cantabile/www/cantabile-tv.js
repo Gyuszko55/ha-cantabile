@@ -673,9 +673,12 @@ CantabileTv: class {
     setTimeout(() => { try {
       const radio = m.kind === "stream";
       sr.querySelector(".ck").textContent = radio ? "ON AIR" : "NOW PLAYING";
+      // rádió: cím + előadó, mint egy számnál; az állomás neve az előadó helyén csak akkor, ha nincs előadó, egyébként
+      // az album sorában (2.10.0b4 – eddig az előadó helyén mindig az állomás állt)
+      const allomasSor = radio && m.title && m.artist ? m.station : "";
       sr.querySelector(".cim").textContent = (radio ? m.title || m.station : m.title) || "";
-      sr.querySelector(".elo").textContent = radio ? (m.title ? m.station : m.artist || "") : m.artist || "";
-      sr.querySelector(".alb").textContent = [m.album, m.year].filter(Boolean).join("  ·  ");
+      sr.querySelector(".elo").textContent = radio ? (m.title ? m.artist || m.station || "" : "") : m.artist || "";
+      sr.querySelector(".alb").textContent = [allomasSor, m.album, m.year].filter(Boolean).join("  ·  ");
       const khz = m.rate ? `${(m.rate / 1000).toLocaleString("en", { maximumFractionDigits: 1 })} kHz${m.bits ? ` / ${m.bits} bit` : ""}` : "";
       const csip = [m.source ? `▶ ${m.source}` : "", m.codec, khz, m.kbps ? `${m.kbps} kbps` : "", m.track ? `TRACK ${m.track}` : "", m.genre ? String(m.genre).split(" / ")[0] : "", radio ? "INTERNET RADIO" : ""].filter(Boolean);
       sr.querySelector(".csipek").innerHTML = csip.map((x) => `<span>${ESC(String(x).toUpperCase())}</span>`).join("");
@@ -833,9 +836,10 @@ CantabileTv: class {
     this._dszKulcs = kulcs; this._dsz = null; this._dszI = -2;
     clearTimeout(this._dszUjra);
     d.classList.remove("van", "uz");
-    if (!this._dszBe || radio || !this._h) return;
-    // ha nincs dalszöveg, az ok vízszintesen fut a helyén
-    const uzen = (t) => { d.querySelector(".dszuz span").textContent = `♪  ${t}  ♪`; d.classList.add("van", "uz"); };
+    if (!this._dszBe || !this._h) return;
+    // ha nincs dalszöveg, az ok vízszintesen fut a helyén; rádiónál csendben marad (reklám, műsor, hírek alatt ne fusson
+    // „nem találtam” – 2.10.0b4: a rádió dalszövege is megjelenik, ha az adó előadót és címet sugároz)
+    const uzen = (t) => { if (radio) return; d.querySelector(".dszuz span").textContent = `♪  ${t}  ♪`; d.classList.add("van", "uz"); };
     if (!m.artist || !m.title) return uzen(T("Ismeretlen előadó vagy cím – nem lehet dalszöveget keresni"));
     let v = null;
     try { v = await this._h.callWS({ type: "cantabile/lyrics", artist: String(m.artist), title: String(m.title), album: m.album || null, duration: m.duration || null, ...(m.lrc_id ? { media_id: m.lrc_id } : {}) }); }
@@ -852,7 +856,7 @@ CantabileTv: class {
       this._dsz = { szinkron: true, sorok: v.synced.filter((x) => x[1]) };
       this._karJel();
     }
-    else if (v.plain) this._dsz = { szinkron: false, sorok: v.plain.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).map((x) => [0, x]) };
+    else if (v.plain) this._dsz = { szinkron: false, hossz: Number(v.duration) || 0, sorok: v.plain.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).map((x) => [0, x]) };
     if (this._dsz?.sorok.length) d.classList.add("van");
     else uzen(T("Ehhez a számhoz nem találtam dalszöveget (LRCLIB, lyrics.ovh)"));
   }
@@ -870,7 +874,8 @@ CantabileTv: class {
       i = -1; for (let j = 0; j < n; j++) { if (l[j][0] <= most + 0.15) i = j; else break; }
       if (i >= 0) { const kov = i + 1 < n ? l[i + 1][0] : l[i][0] + 5; k = Math.max(0, Math.min(1, (most - l[i][0]) / Math.max(0.5, kov - l[i][0]))); }
     } else {
-      i = this._hossz ? Math.min(n - 1, Math.floor((most / this._hossz) * n)) : 0;
+      const h = this._hossz || z.hossz;            // rádiónál a hangszóró nem ad hosszt: a dalszöveg-szolgáltatóé számít
+      i = h ? Math.min(n - 1, Math.floor((most / h) * n)) : 0;
     }
     if (i !== this._dszI) {
       this._dszI = i;

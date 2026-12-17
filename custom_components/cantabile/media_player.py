@@ -43,6 +43,28 @@ _LOGGER = logging.getLogger(__name__)
 TUKOR_CSEND = 600          # mp: ennyi csend után a tükör véget ér (a TV elengedi a képernyőt)
 # Sonos-rádió és más élő adások azonosítói (a tükörben „ON AIR” jelenik meg)
 RADIO_ID = re.compile(r"^(x-rincon-mp3radio|x-sonosapi-stream|x-sonosapi-radio|x-sonosapi-hls|aac|hls-radio):", re.I)
+_RADIO_FORMATUM: dict[str, tuple[float, dict[str, Any]]] = {}   # adó címe → (mikor, formátum): óránként egyszer vizsgál
+
+
+async def _radio_formatum(mcid: str) -> dict[str, Any]:
+    """A tükrözött rádióadás formátuma (ffprobe az adó címén): kodek, mintavétel, bitmélység, kbps. Hibánál üres."""
+    cim = re.sub(r"^(x-rincon-mp3radio|aac|hls-radio)://", "", mcid, flags=re.I).rstrip(";")
+    if not re.match(r"^https?://", cim):
+        cim = f"http://{cim}" if re.match(r"^[\w.-]+\.[a-z]{2,}(:\d+)?(/|$)", cim, re.I) else ""
+    if not cim:
+        return {}
+    most = time.monotonic()
+    if (t := _RADIO_FORMATUM.get(cim)) and most - t[0] < 3600:
+        return t[1]
+    from .vu import formatum_vizsgal  # noqa: PLC0415
+
+    f: dict[str, Any] = {}
+    with contextlib.suppress(Exception):
+        v = await formatum_vizsgal(cim) or {}
+        f = {k: x for k, x in {"codec": v.get("kodek"), "rate": int(v["khz"] * 1000) if v.get("khz") else None,
+                               "bits": v.get("bit"), "kbps": v.get("kbps")}.items() if x}
+    _RADIO_FORMATUM[cim] = (most, f)
+    return f
 # a Sonos szolgáltatás-azonosítója (sid=…) → a zeneszolgáltató neve (a kártya forrás-dobozával egyezően)
 # amit a TV-oldaltól várunk: ha valamelyik hiányzik (egy frissítés után még a régebbi kártyakód fut a TV-n), az oldal a
 # következő lejátszáskor / tükrözéskor újra kimegy (a Cast-vevő a HA újraindulásakor csak újracsatlakozik, a kódot nem tölti újra)
@@ -574,6 +596,8 @@ class CantabileTv(CantabileEntity, MediaPlayerEntity):
             meta = {k: v for k, v in extra.items() if v}
         if not radio:
             meta.pop("station", None)
+        else:
+            meta.update(await _radio_formatum(mcid))     # kodek, kHz, kbps a TV-oldal adatsorához (2.10.0b4)
         meta["source"] = await self._tukor_forras(st, mcid, fajl, radio)
         if self._tukor is None or self._tukor_kulcs != kulcs:
             return                                  # közben új szám jött, vagy véget ért a tükör
